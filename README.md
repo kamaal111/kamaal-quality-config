@@ -5,7 +5,7 @@ Kamaal Farah's shared quality configs for [oxlint and oxfmt](https://oxc.rs), Sw
 Currently enables every rule from [`@kamaal111/oxlint-plugin-anti-slop`](https://github.com/kamaal111/anti-slop),
 Kamaal's fork of [`dmmulroy/anti-slop`](https://github.com/dmmulroy/anti-slop), plus a curated set of
 rules from oxlint's built-in `typescript`, `unicorn`, `oxc`, and `vitest` plugins and from
-`eslint-plugin-import` (via oxlint's `jsPlugins`), plus selected rules from `@stylistic/eslint-plugin` and seven hand-written local rules:
+`eslint-plugin-import` (via oxlint's `jsPlugins`), plus selected rules from `@stylistic/eslint-plugin` and eight hand-written local rules:
 
 - `kamaal-imports/no-all-inline-type-imports` — forbids `import { type A, type B } from 'x'` in favor
   of a top-level `import type { A, B } from 'x'`.
@@ -28,6 +28,10 @@ rules from oxlint's built-in `typescript`, `unicorn`, `oxc`, and `vitest` plugin
   including handlers in `catch` and `finally` and `try/finally` without `catch`.
   Functions, closures, and classes start independent scopes. Use sequential handlers or extract
   error handling into a helper; the rule does not autofix.
+
+- `kamaal-objects/no-middle-spread` — rejects object spreads between explicit properties.
+  Spread groups may appear at either end of the same object. The rule reports each middle spread
+  and leaves property order intact when running with `--fix`.
 
 The error-handling plugin is exported at
 `@kamaal111/kamaal-quality-config/plugins/no-nested-try`.

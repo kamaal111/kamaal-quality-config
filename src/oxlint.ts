@@ -2,6 +2,7 @@ import antiSlopPlugin from '@kamaal111/oxlint-plugin-anti-slop';
 import { defineConfig } from 'oxlint';
 
 import consistentInlineTypeImportsPlugin from './plugins/consistent-inline-type-imports.ts';
+import noMiddleSpreadPlugin from './plugins/no-middle-spread.ts';
 import noNestedTryPlugin from './plugins/no-nested-try.ts';
 import noNullishCheckFirstTernaryPlugin from './plugins/no-nullish-check-first-ternary.ts';
 import preferWhileTruePlugin from './plugins/prefer-while-true.ts';
@@ -24,6 +25,8 @@ const noNullishCheckFirstTernaryRules = pluginRules(
   Object.keys(noNullishCheckFirstTernaryPlugin.rules),
 );
 
+const noMiddleSpreadRules = pluginRules(noMiddleSpreadPlugin.meta.name, Object.keys(noMiddleSpreadPlugin.rules));
+
 const noNestedTryRules = pluginRules(noNestedTryPlugin.meta.name, Object.keys(noNestedTryPlugin.rules));
 
 const zodRules = pluginRules(zodPlugin.meta.name, Object.keys(zodPlugin.rules));
@@ -38,6 +41,10 @@ const requireMultilineArrowBracesRules = pluginRules(
 export default defineConfig({
   plugins: ['typescript', 'unicorn', 'oxc', 'vitest'],
   jsPlugins: [
+    {
+      name: noMiddleSpreadPlugin.meta.name,
+      specifier: '@kamaal111/kamaal-quality-config/plugins/no-middle-spread',
+    },
     {
       name: noNestedTryPlugin.meta.name,
       specifier: '@kamaal111/kamaal-quality-config/plugins/no-nested-try',
@@ -74,6 +81,9 @@ export default defineConfig({
     ...zodRules,
     ...preferWhileTrueRules,
     ...requireMultilineArrowBracesRules,
+    ...consistentInlineTypeImportsRules,
+    ...noNullishCheckFirstTernaryRules,
+    ...noMiddleSpreadRules,
     '@stylistic/lines-between-class-members': [
       'error',
       {
@@ -103,8 +113,6 @@ export default defineConfig({
         message: 'Use explicit typed assignments or object spread instead of Object.assign.',
       },
     ],
-    ...consistentInlineTypeImportsRules,
-    ...noNullishCheckFirstTernaryRules,
     curly: 'error',
     'typescript/no-deprecated': 'error',
     'typescript/consistent-type-imports': 'error',
