@@ -140,6 +140,10 @@ describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration',
   test.each([
     ['concise-arrow.js', 'export const answer = () => 42;'],
     ['object-arrow.js', 'export const user = () => ({\n  name: "Kamaal",\n});'],
+    [
+      'edge-spreads.js',
+      'const base = { x: 1 }; const overrides = { y: 2 }; export const result = { ...base, a: 1, ...overrides };',
+    ],
   ])('accepts %s', async (filename, source) => {
     await fs.writeFile(path.join(workspace, filename), source);
 
@@ -173,6 +177,11 @@ describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration',
     ['nested-try.js', 'try { try { load(); } catch {} } catch {}', 'kamaal-errors(no-nested-try)'],
     ['nested-finally.ts', 'try { load(); } finally { try { cleanup(); } finally {} }', 'kamaal-errors(no-nested-try)'],
     ['assign.js', 'export const result = Object.assign({}, { value: 1 });', 'eslint(no-restricted-properties)'],
+    [
+      'middle-spread.ts',
+      'const base = { x: 1 }; export const result = { a: 1, ...base, b: 2 };',
+      'kamaal-objects(no-middle-spread)',
+    ],
   ])('rejects %s', async (filename, source, diagnostic) => {
     await fs.writeFile(path.join(workspace, filename), source);
 
