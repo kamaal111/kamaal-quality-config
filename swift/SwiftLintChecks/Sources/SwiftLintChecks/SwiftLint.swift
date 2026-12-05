@@ -18,7 +18,13 @@ enum SwiftLint {
         tries.walk(tree)
         let handlers = NoNestedDoCatchVisitor(viewMode: .sourceAccurate)
         handlers.walk(tree)
-        return (visitor.violations + chains.violations + bodies.violations + tries.violations + handlers.violations)
+        let setters = PrivateSetterAccessVisitor(viewMode: .sourceAccurate)
+        setters.walk(tree)
+        let violations =
+            visitor.violations + chains.violations + bodies.violations + tries.violations
+            + handlers.violations + setters.violations
+        return
+            violations
             .sorted { $0.position < $1.position }
             .map { violation in
                 let location = converter.location(for: violation.position)
