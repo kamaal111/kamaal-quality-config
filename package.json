@@ -42,7 +42,7 @@
       "default": "./dist/oxfmt.js"
     },
     "./plugins/consistent-inline-type-imports": "./dist/plugins/consistent-inline-type-imports.js",
-    "./plugins/no-nullish-check-first-ternary": "./dist/plugins/no-nullish-check-first-ternary.js",
+    "./plugins/no-empty-first-ternary": "./dist/plugins/no-empty-first-ternary.js",
     "./plugins/zod": "./dist/plugins/zod.js",
     "./plugins/no-middle-spread": "./dist/plugins/no-middle-spread.js",
     "./plugins/no-nested-try": "./dist/plugins/no-nested-try.js",

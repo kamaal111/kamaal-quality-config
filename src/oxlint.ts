@@ -2,9 +2,9 @@ import antiSlopPlugin from '@kamaal111/oxlint-plugin-anti-slop';
 import { defineConfig } from 'oxlint';
 
 import consistentInlineTypeImportsPlugin from './plugins/consistent-inline-type-imports.ts';
+import noEmptyFirstTernaryPlugin from './plugins/no-empty-first-ternary.ts';
 import noMiddleSpreadPlugin from './plugins/no-middle-spread.ts';
 import noNestedTryPlugin from './plugins/no-nested-try.ts';
-import noNullishCheckFirstTernaryPlugin from './plugins/no-nullish-check-first-ternary.ts';
 import preferWhileTruePlugin from './plugins/prefer-while-true.ts';
 import requireMultilineArrowBracesPlugin from './plugins/require-multiline-arrow-braces.ts';
 import zodPlugin from './plugins/zod.ts';
@@ -20,9 +20,9 @@ const consistentInlineTypeImportsRules = pluginRules(
   Object.keys(consistentInlineTypeImportsPlugin.rules),
 );
 
-const noNullishCheckFirstTernaryRules = pluginRules(
-  noNullishCheckFirstTernaryPlugin.meta.name,
-  Object.keys(noNullishCheckFirstTernaryPlugin.rules),
+const noEmptyFirstTernaryRules = pluginRules(
+  noEmptyFirstTernaryPlugin.meta.name,
+  Object.keys(noEmptyFirstTernaryPlugin.rules),
 );
 
 const noMiddleSpreadRules = pluginRules(noMiddleSpreadPlugin.meta.name, Object.keys(noMiddleSpreadPlugin.rules));
@@ -69,8 +69,8 @@ export default defineConfig({
       specifier: '@kamaal111/kamaal-quality-config/plugins/consistent-inline-type-imports',
     },
     {
-      name: noNullishCheckFirstTernaryPlugin.meta.name,
-      specifier: '@kamaal111/kamaal-quality-config/plugins/no-nullish-check-first-ternary',
+      name: noEmptyFirstTernaryPlugin.meta.name,
+      specifier: '@kamaal111/kamaal-quality-config/plugins/no-empty-first-ternary',
     },
   ],
   options: { typeAware: true },
@@ -82,7 +82,7 @@ export default defineConfig({
     ...preferWhileTrueRules,
     ...requireMultilineArrowBracesRules,
     ...consistentInlineTypeImportsRules,
-    ...noNullishCheckFirstTernaryRules,
+    ...noEmptyFirstTernaryRules,
     ...noMiddleSpreadRules,
     '@stylistic/lines-between-class-members': [
       'error',

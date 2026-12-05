@@ -70,7 +70,7 @@ test('packed exports and generated configuration load in the consumer runtime', 
        import swiftConfig from '@kamaal111/kamaal-quality-config/swift-format';
        import swiftJSON from '@kamaal111/kamaal-quality-config/swift-format.json' with { type: 'json' };
        import importsPlugin from '@kamaal111/kamaal-quality-config/plugins/consistent-inline-type-imports';
-       import ternaryPlugin from '@kamaal111/kamaal-quality-config/plugins/no-nullish-check-first-ternary';
+       import ternaryPlugin from '@kamaal111/kamaal-quality-config/plugins/no-empty-first-ternary';
        import errorsPlugin from '@kamaal111/kamaal-quality-config/plugins/no-nested-try';
        import arrowsPlugin from '@kamaal111/kamaal-quality-config/plugins/require-multiline-arrow-braces';
 
@@ -161,6 +161,7 @@ describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration',
 
   test.each([
     ['arrows.js', 'export const answer = () =>\n  42;', 'kamaal-arrows(require-multiline-arrow-braces)'],
+    ['ternary.js', 'export const result = loading ? [] : items;', 'kamaal-ternary(no-empty-first-ternary)'],
     ['nonempty.js', 'import { z } from "zod"; export const schema = z.string().min(1);', 'kamaal-zod(prefer-nonempty)'],
     ['nullish.js', 'export const schema = z.string().nullable().optional();', 'kamaal-zod(prefer-nullish)'],
     [

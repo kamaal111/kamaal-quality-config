@@ -9,9 +9,12 @@ rules from oxlint's built-in `typescript`, `unicorn`, `oxc`, and `vitest` plugin
 
 - `kamaal-imports/no-all-inline-type-imports` — forbids `import { type A, type B } from 'x'` in favor
   of a top-level `import type { A, B } from 'x'`.
-- `kamaal-ternary/no-nullish-check-first-ternary` — forbids ternaries that check for a nullish value
-  first (e.g. `x == null ? undefined : x.trim()`), requiring the value-producing branch first instead
-  (`x != null ? x.trim() : undefined`).
+- `kamaal-ternary/no-empty-first-ternary` — requires the value-producing branch first when
+  a ternary has one explicitly empty branch (`undefined`, `null`, `false`, `[]`, or `{}`). For
+  example, it fixes `loading ? [] : items` to `!(loading) ? items : []`. It still reports ternaries
+  with comments inside the expression and leaves the swap to the author.
+  If you configure this rule directly, replace `no-nullish-check-first-ternary` with
+  `no-empty-first-ternary` in the rule ID and any plugin import path.
 - `kamaal-arrows/require-multiline-arrow-braces` — requires braces for multiline expression bodies,
   except direct object-literal returns.
 - `kamaal-zod/prefer-nonempty` — requires `.nonempty()` instead of `.min(1)` on verified
