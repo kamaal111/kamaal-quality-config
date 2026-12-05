@@ -43,12 +43,6 @@ describe('no-nullish-check-first-ternary', () => {
     expect(result.isReported).toBe(false);
   });
 
-  test('does not flag `a == null || b > 0 ? undefined : value`, whose OR chain mixes in a non-nullish check', async () => {
-    const result = await lint('export const label = a == null || b > 0 ? undefined : value;\n');
-
-    expect(result.isReported).toBe(false);
-  });
-
   test('does not flag `x != null ? value : undefined`, which already puts the value branch first', async () => {
     const result = await lint('export const trimmed = value != null ? value.trim() : undefined;\n');
 
@@ -61,9 +55,50 @@ describe('no-nullish-check-first-ternary', () => {
     expect(result.isReported).toBe(false);
   });
 
-  test('does not flag a nullish-first test when the consequent branch is not itself nullish', async () => {
+  test('allows a nullish check when the first branch produces a value', async () => {
     const result = await lint('export const label = value == null ? "fallback" : value;\n');
 
     expect(result.isReported).toBe(false);
+  });
+
+  test.each([
+    ['isLoading ? [] : items', '!(isLoading) ? items : []'],
+    ['missing ? {} : { name }', '!(missing) ? { name } : {}'],
+    ['disabled ? false : canEdit()', '!(disabled) ? canEdit() : false'],
+    ['missing ? undefined : value', '!(missing) ? value : undefined'],
+    ['missing ? null : value', '!(missing) ? value : null'],
+    ['missing ? [] as const : [...items]', '!(missing) ? [...items] : [] as const'],
+    ['missing ? {} satisfies object : ({ ...fields })', '!(missing) ? ({ ...fields }) : {} satisfies object'],
+    ['a == null || b > 0 ? undefined : value', '!(a == null || b > 0) ? value : undefined'],
+    ['(a ?? b) == null ? [] : items', '(a ?? b) != null ? items : []'],
+    ['a != null ? false : canEdit()', '!(a != null) ? canEdit() : false'],
+    ['missing ? {} : (first(), second())', '!(missing) ? (first(), second()) : {}'],
+  ])('flags `%s` and fixes it to `%s`', async (input, output) => {
+    const result = await lint(`export const result = ${input};\n`);
+
+    expect(result.isReported).toBe(true);
+    expect(result.fixedSource).toBe(`export const result = ${output};\n`);
+    expect((await lint(result.fixedSource)).isReported).toBe(false);
+  });
+
+  test.each([
+    'x == null ? undefined : []',
+    'missing ? [] : ({} as const)',
+    'missing ? false : null',
+    'isReady ? [item] : []',
+    'isReady ? { item } : {}',
+    'isReady ? true : false',
+  ])('allows `%s`', async expression => {
+    const result = await lint(`export const result = ${expression};\n`);
+
+    expect(result.isReported).toBe(false);
+  });
+
+  test('reports a ternary with an inline comment and leaves its source intact', async () => {
+    const source = 'export const entries = missing ? /* Nothing loaded yet. */ [] : items;\n';
+    const result = await lint(source);
+
+    expect(result.isReported).toBe(true);
+    expect(result.fixedSource).toBe(source);
   });
 });
