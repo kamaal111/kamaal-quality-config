@@ -20,9 +20,11 @@ enum SwiftLint {
         handlers.walk(tree)
         let setters = PrivateSetterAccessVisitor(viewMode: .sourceAccurate)
         setters.walk(tree)
+        let switchAssignments = SwitchAssignmentVisitor(viewMode: .sourceAccurate)
+        switchAssignments.walk(tree)
         let violations =
             visitor.violations + chains.violations + bodies.violations + tries.violations
-            + handlers.violations + setters.violations
+            + handlers.violations + setters.violations + switchAssignments.violations
         return
             violations
             .sorted { $0.position < $1.position }

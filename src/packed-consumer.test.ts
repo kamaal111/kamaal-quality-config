@@ -454,6 +454,11 @@ describe.skipIf(process.env.SWIFT_LINT_TEST !== '1')('packed Swift lint CLI', ()
   test.each([
     { name: 'member spacing', source: invalid, diagnostic: '[member_spacing]' },
     {
+      name: 'repeated switch assignment',
+      source: 'switch input { case .first: value = 1; default: value = 2 }',
+      diagnostic: '[prefer_switch_expression]',
+    },
+    {
       name: 'explicit non-private setter access',
       source: 'public struct Example {\n    public internal(set) var value = 1\n}\n',
       diagnostic: '[private_setter_access]',

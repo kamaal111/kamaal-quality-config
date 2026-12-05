@@ -9,6 +9,7 @@ enum LintRule: String {
     case memberSpacing = "member_spacing"
     case multilineChainSpacing = "multiline_chain_spacing"
     case noNestedDoCatch = "no_nested_do_catch"
+    case preferSwitchExpression = "prefer_switch_expression"
     case privateSetterAccess = "private_setter_access"
     case singleTryPerDoCatch = "single_try_per_do_catch"
     case viewBodyDeclarations = "view_body_declarations"
@@ -21,6 +22,8 @@ enum LintRule: String {
             "Place each chained call on its own line in a multiline expression."
         case .noNestedDoCatch:
             "Avoid nested do/catch statements. Extract error handling into a helper or use sequential do/catch blocks."
+        case .preferSwitchExpression:
+            "Assign the result of the switch expression once."
         case .privateSetterAccess:
             "Use private(set) for explicit setter access."
         case .singleTryPerDoCatch:
