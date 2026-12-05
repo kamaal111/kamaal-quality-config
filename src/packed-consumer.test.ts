@@ -472,7 +472,8 @@ describe.skipIf(process.env.SWIFT_LINT_TEST !== '1')('packed Swift lint CLI', ()
       name: 'view body declarations',
       source:
         'struct Example: View {\n    var body: some View {\n        let value = 1\n        Text("\\(value)")\n    }\n}\n',
-      diagnostic: '[view_body_declarations]',
+      diagnostic:
+        "Move derived values into private computed properties on the enclosing view and keep the view markup in body. Inline simple expressions that depend on a builder closure's parameters. [view_body_declarations]",
     },
     {
       name: 'multiple tries in one do/catch',

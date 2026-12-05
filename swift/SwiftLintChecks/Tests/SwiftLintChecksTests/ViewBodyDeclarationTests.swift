@@ -15,7 +15,7 @@ struct ViewBodyDeclarationTests {
             """
         #expect(
             SwiftLint.diagnostics(source: source, path: "Example.swift") == [
-                "Example.swift:3:9: error: Move local declarations out of SwiftUI body into computed properties or helper functions. [view_body_declarations]"
+                "Example.swift:3:9: error: Move derived values into private computed properties on the enclosing view and keep the view markup in body. Inline simple expressions that depend on a builder closure's parameters. [view_body_declarations]"
             ]
         )
     }
@@ -79,7 +79,8 @@ struct ViewBodyDeclarationTests {
         """,
         """
         struct Example: View {
-            var title: String { "Page" }
+            let item: Item
+            private var title: String { item.displayName }
             var body: some View { Text(title) }
         }
         """,

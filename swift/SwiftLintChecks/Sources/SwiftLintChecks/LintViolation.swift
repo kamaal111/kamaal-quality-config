@@ -35,7 +35,10 @@ enum LintRule: String {
             Choose error handling for each operation rather than combining calls under one try.
             """
         case .viewBodyDeclarations:
-            "Move local declarations out of SwiftUI body into computed properties or helper functions."
+            """
+            Move derived values into private computed properties on the enclosing view and keep the view markup in body. \
+            Inline simple expressions that depend on a builder closure's parameters.
+            """
         }
     }
 }
