@@ -215,7 +215,9 @@ All seven checks run whenever you invoke `kqc swift-lint`:
 - `member_spacing`: separate methods and initializers from adjacent members with a blank line.
 - `multiline_chain_spacing`: put each chained call on its own line in multiline expressions.
 - `view_body_declarations`: move local `let` and `var` declarations out of SwiftUI
-  `var body: some View`, including nested builder closures. Conditional bindings remain allowed.
+  `var body: some View`, including nested builder closures. Put derived values in private computed
+  properties on the enclosing view and keep the view markup in `body`. Inline simple expressions
+  that depend on a builder closure's parameters. Conditional bindings remain allowed.
 - `private_setter_access`: require `private(set)` wherever a setter has explicit access control.
   For example, `public internal(set) var value` reports `internal`. Both `public var value` and
   `public private(set) var value` pass the check.
