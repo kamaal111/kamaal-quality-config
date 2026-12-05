@@ -454,6 +454,11 @@ describe.skipIf(process.env.SWIFT_LINT_TEST !== '1')('packed Swift lint CLI', ()
   test.each([
     { name: 'member spacing', source: invalid, diagnostic: '[member_spacing]' },
     {
+      name: 'explicit non-private setter access',
+      source: 'public struct Example {\n    public internal(set) var value = 1\n}\n',
+      diagnostic: '[private_setter_access]',
+    },
+    {
       name: 'multiline chain spacing',
       source: 'let value = Text(\n    "Example"\n).padding()\n',
       diagnostic: '[multiline_chain_spacing]',

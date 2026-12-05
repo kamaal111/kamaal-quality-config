@@ -210,12 +210,15 @@ Without paths, the command checks the current directory recursively. Explicit fi
 paths are relative to your working directory. Recursive scanning skips hidden paths (including
 `.build`), `node_modules`, symlinks, and non-Swift files. Use `--` before paths starting with a dash.
 
-All five checks are enabled:
+All six checks run whenever you invoke `kqc swift-lint`:
 
 - `member_spacing`: separate methods and initializers from adjacent members with a blank line.
 - `multiline_chain_spacing`: put each chained call on its own line in multiline expressions.
 - `view_body_declarations`: move local `let` and `var` declarations out of SwiftUI
   `var body: some View`, including nested builder closures. Conditional bindings remain allowed.
+- `private_setter_access`: require `private(set)` wherever a setter has explicit access control.
+  For example, `public internal(set) var value` reports `internal`. Both `public var value` and
+  `public private(set) var value` pass the check.
 - `no_nested_do_catch`: reject a `do/catch` nested anywhere in another `do/catch`,
   including its catch clauses. Plain `do` blocks do not count, but do not hide nesting.
   Functions, closures, initializers, accessors, and nested types start independent scopes;
