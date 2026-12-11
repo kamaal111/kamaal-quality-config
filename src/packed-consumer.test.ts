@@ -71,6 +71,7 @@ test('packed exports and generated configuration load in the consumer runtime', 
        import swiftJSON from '@kamaal111/kamaal-quality-config/swift-format.json' with { type: 'json' };
        import importsPlugin from '@kamaal111/kamaal-quality-config/plugins/consistent-inline-type-imports';
        import ternaryPlugin from '@kamaal111/kamaal-quality-config/plugins/no-empty-first-ternary';
+       import functionsPlugin from '@kamaal111/kamaal-quality-config/plugins/no-iife';
        import errorsPlugin from '@kamaal111/kamaal-quality-config/plugins/no-nested-try';
        import arrowsPlugin from '@kamaal111/kamaal-quality-config/plugins/require-multiline-arrow-braces';
 
@@ -89,7 +90,7 @@ test('packed exports and generated configuration load in the consumer runtime', 
          swiftConfig: swiftFormat,
          swiftJSON,
          installedSwiftConfig,
-         pluginNames: [importsPlugin.meta.name, ternaryPlugin.meta.name, zodPlugin.meta.name, loopsPlugin.meta.name, arrowsPlugin.meta.name, errorsPlugin.meta.name],
+         pluginNames: [importsPlugin.meta.name, ternaryPlugin.meta.name, zodPlugin.meta.name, loopsPlugin.meta.name, arrowsPlugin.meta.name, errorsPlugin.meta.name, functionsPlugin.meta.name],
          style: oxfmt,
          generatedConfig,
          config: oxlint,
@@ -113,6 +114,7 @@ test('packed exports and generated configuration load in the consumer runtime', 
     'kamaal-loops',
     'kamaal-arrows',
     'kamaal-errors',
+    'kamaal-functions',
   ]);
   expect(result.style).toEqual({ printWidth: 120, arrowParens: 'avoid', singleQuote: true });
   expect(result.generatedConfig).toEqual(result.config);
@@ -138,6 +140,7 @@ describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration',
   });
 
   test.each([
+    ['named-function.js', 'function answer() {\n  return 42;\n}\n\nexport const result = answer();\n'],
     ['concise-arrow.js', 'export const answer = () => 42;'],
     ['object-arrow.js', 'export const user = () => ({\n  name: "Kamaal",\n});'],
     [
@@ -160,6 +163,7 @@ describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration',
   });
 
   test.each([
+    ['iife.js', 'export const answer = (() => 42)();', 'kamaal-functions(no-iife)'],
     ['arrows.js', 'export const answer = () =>\n  42;', 'kamaal-arrows(require-multiline-arrow-braces)'],
     ['ternary.js', 'export const result = loading ? [] : items;', 'kamaal-ternary(no-empty-first-ternary)'],
     ['nonempty.js', 'import { z } from "zod"; export const schema = z.string().min(1);', 'kamaal-zod(prefer-nonempty)'],

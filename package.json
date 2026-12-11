@@ -44,6 +44,7 @@
     "./plugins/consistent-inline-type-imports": "./dist/plugins/consistent-inline-type-imports.js",
     "./plugins/no-empty-first-ternary": "./dist/plugins/no-empty-first-ternary.js",
     "./plugins/zod": "./dist/plugins/zod.js",
+    "./plugins/no-iife": "./dist/plugins/no-iife.js",
     "./plugins/no-middle-spread": "./dist/plugins/no-middle-spread.js",
     "./plugins/no-nested-try": "./dist/plugins/no-nested-try.js",
     "./plugins/prefer-while-true": "./dist/plugins/prefer-while-true.js",
