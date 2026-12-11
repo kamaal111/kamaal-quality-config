@@ -3,6 +3,7 @@ import { defineConfig } from 'oxlint';
 
 import consistentInlineTypeImportsPlugin from './plugins/consistent-inline-type-imports.ts';
 import noEmptyFirstTernaryPlugin from './plugins/no-empty-first-ternary.ts';
+import noIifePlugin from './plugins/no-iife.ts';
 import noMiddleSpreadPlugin from './plugins/no-middle-spread.ts';
 import noNestedTryPlugin from './plugins/no-nested-try.ts';
 import preferWhileTruePlugin from './plugins/prefer-while-true.ts';
@@ -25,6 +26,8 @@ const noEmptyFirstTernaryRules = pluginRules(
   Object.keys(noEmptyFirstTernaryPlugin.rules),
 );
 
+const noIifeRules = pluginRules(noIifePlugin.meta.name, Object.keys(noIifePlugin.rules));
+
 const noMiddleSpreadRules = pluginRules(noMiddleSpreadPlugin.meta.name, Object.keys(noMiddleSpreadPlugin.rules));
 
 const noNestedTryRules = pluginRules(noNestedTryPlugin.meta.name, Object.keys(noNestedTryPlugin.rules));
@@ -41,6 +44,10 @@ const requireMultilineArrowBracesRules = pluginRules(
 export default defineConfig({
   plugins: ['typescript', 'unicorn', 'oxc', 'vitest'],
   jsPlugins: [
+    {
+      name: noIifePlugin.meta.name,
+      specifier: '@kamaal111/kamaal-quality-config/plugins/no-iife',
+    },
     {
       name: noMiddleSpreadPlugin.meta.name,
       specifier: '@kamaal111/kamaal-quality-config/plugins/no-middle-spread',
@@ -84,6 +91,7 @@ export default defineConfig({
     ...consistentInlineTypeImportsRules,
     ...noEmptyFirstTernaryRules,
     ...noMiddleSpreadRules,
+    ...noIifeRules,
     '@stylistic/lines-between-class-members': [
       'error',
       {

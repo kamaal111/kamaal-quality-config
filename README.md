@@ -5,8 +5,11 @@ Kamaal Farah's shared quality configs for [oxlint and oxfmt](https://oxc.rs), Sw
 Currently enables every rule from [`@kamaal111/oxlint-plugin-anti-slop`](https://github.com/kamaal111/anti-slop),
 Kamaal's fork of [`dmmulroy/anti-slop`](https://github.com/dmmulroy/anti-slop), plus a curated set of
 rules from oxlint's built-in `typescript`, `unicorn`, `oxc`, and `vitest` plugins and from
-`eslint-plugin-import` (via oxlint's `jsPlugins`), plus selected rules from `@stylistic/eslint-plugin` and eight hand-written local rules:
+`eslint-plugin-import` (via oxlint's `jsPlugins`), plus selected rules from `@stylistic/eslint-plugin` and nine hand-written local rules:
 
+- `kamaal-functions/no-iife` — rejects immediately invoked function expressions in JavaScript and
+  TypeScript. Declare a named function and call it separately. The plugin is also available at
+  `@kamaal111/kamaal-quality-config/plugins/no-iife`.
 - `kamaal-imports/no-all-inline-type-imports` — forbids `import { type A, type B } from 'x'` in favor
   of a top-level `import type { A, B } from 'x'`.
 - `kamaal-ternary/no-empty-first-ternary` — requires the value-producing branch first when
