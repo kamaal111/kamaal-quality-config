@@ -1,5 +1,5 @@
-import antiSlopPlugin from '@kamaal111/oxlint-plugin-anti-slop';
-import { defineConfig } from 'oxlint';
+import cloudflare from '@cloudflare/oxlint-config';
+import { defineConfig, type OxlintConfig } from 'oxlint';
 
 import consistentInlineTypeImportsPlugin from './plugins/consistent-inline-type-imports.ts';
 import noEmptyFirstTernaryPlugin from './plugins/no-empty-first-ternary.ts';
@@ -10,11 +10,9 @@ import preferWhileTruePlugin from './plugins/prefer-while-true.ts';
 import requireMultilineArrowBracesPlugin from './plugins/require-multiline-arrow-braces.ts';
 import zodPlugin from './plugins/zod.ts';
 
-function pluginRules(namespace: string, ruleNames: string[]) {
+function pluginRules(namespace: string, ruleNames: Array<string>) {
   return Object.fromEntries(ruleNames.map(ruleName => [`${namespace}/${ruleName}`, 'error'] as const));
 }
-
-const antiSlopRules = pluginRules('anti-slop', Object.keys(antiSlopPlugin.rules));
 
 const consistentInlineTypeImportsRules = pluginRules(
   consistentInlineTypeImportsPlugin.meta.name,
@@ -41,9 +39,18 @@ const requireMultilineArrowBracesRules = pluginRules(
   Object.keys(requireMultilineArrowBracesPlugin.rules),
 );
 
-export default defineConfig({
-  plugins: ['typescript', 'unicorn', 'oxc', 'vitest'],
+const config: OxlintConfig & Required<Pick<OxlintConfig, 'rules'>> = defineConfig({
+  ...cloudflare,
   jsPlugins: [
+    ...(cloudflare.jsPlugins ?? []).map(plugin => {
+      if (typeof plugin === 'string') {
+        throw new Error('Expected a named Cloudflare plugin');
+      }
+      return {
+        name: plugin.name,
+        specifier: `@kamaal111/kamaal-quality-config/plugins/cloudflare/${plugin.name.replace('@', '')}`,
+      };
+    }),
     {
       name: noIifePlugin.meta.name,
       specifier: '@kamaal111/kamaal-quality-config/plugins/no-iife',
@@ -69,7 +76,6 @@ export default defineConfig({
       name: zodPlugin.meta.name,
       specifier: '@kamaal111/kamaal-quality-config/plugins/zod',
     },
-    { name: 'anti-slop', specifier: '@kamaal111/kamaal-quality-config/plugins/anti-slop' },
     { name: 'import-js', specifier: '@kamaal111/kamaal-quality-config/plugins/import' },
     {
       name: consistentInlineTypeImportsPlugin.meta.name,
@@ -80,10 +86,10 @@ export default defineConfig({
       specifier: '@kamaal111/kamaal-quality-config/plugins/no-empty-first-ternary',
     },
   ],
-  options: { typeAware: true },
+  options: { ...cloudflare.options, typeAware: true },
   categories: { correctness: 'error' },
   rules: {
-    ...antiSlopRules,
+    ...cloudflare.rules,
     ...noNestedTryRules,
     ...zodRules,
     ...preferWhileTrueRules,
@@ -92,6 +98,7 @@ export default defineConfig({
     ...noEmptyFirstTernaryRules,
     ...noMiddleSpreadRules,
     ...noIifeRules,
+    'import/consistent-type-specifier-style': 'off',
     '@stylistic/lines-between-class-members': [
       'error',
       {
@@ -163,7 +170,6 @@ export default defineConfig({
     'oxc/no-accumulating-spread': 'error',
     'vitest/no-conditional-expect': 'error',
     'vitest/expect-expect': 'error',
-    'anti-slop/no-runtime-typeof': ['error', { allowInTypeGuards: true }],
     'unicorn/no-abusive-eslint-disable': 'error',
     'no-nested-ternary': 'error',
     'import-js/order': [
@@ -175,5 +181,6 @@ export default defineConfig({
       },
     ],
   },
-  env: { builtin: true },
+  env: cloudflare.env,
 });
+export default config;

@@ -2,11 +2,10 @@ import childProcess from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import url from 'node:url';
 
 import type { OxlintConfig } from 'oxlint';
 
-const HERE = path.dirname(url.fileURLToPath(import.meta.url));
+const HERE = import.meta.dirname;
 
 const PLUGINS_DIR = path.resolve(HERE, '..');
 

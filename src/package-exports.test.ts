@@ -1,7 +1,5 @@
 import fs from 'node:fs/promises';
 
-import antiSlopPlugin from '@kamaal111/oxlint-plugin-anti-slop';
-
 test('package exports stay in sync', async () => {
   const rootModule = await import('@kamaal111/kamaal-quality-config');
   const oxlintModule = await import('@kamaal111/kamaal-quality-config/oxlint');
@@ -39,10 +37,8 @@ test('package exports stay in sync', async () => {
   expect(oxlintrc.rules['kamaal-arrows/require-multiline-arrow-braces']).toBe('error');
   expect(oxlintrc).toHaveProperty('rules');
   expect(oxlintrc).not.toHaveProperty('oxfmt');
-  expect(oxlintrc).toEqual(JSON.parse(JSON.stringify(rootModule.oxlint)));
-  expect(Object.keys(antiSlopPlugin.rules).every(rule => Object.hasOwn(oxlintrc.rules, `anti-slop/${rule}`))).toBe(
-    true,
-  );
+  expect(oxlintrc).toEqual(rootModule.oxlint);
+  expect(JSON.stringify(oxlintrc)).not.toMatch(/anti-slop|file:\/\//);
 });
 
 test('Swift format exports and generated JSON preserve the shared style', async () => {

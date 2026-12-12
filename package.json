@@ -43,6 +43,9 @@
     },
     "./plugins/consistent-inline-type-imports": "./dist/plugins/consistent-inline-type-imports.js",
     "./plugins/no-empty-first-ternary": "./dist/plugins/no-empty-first-ternary.js",
+    "./plugins/cloudflare/nkzw": "./dist/plugins/cloudflare-nkzw.js",
+    "./plugins/cloudflare/quality": "./dist/plugins/cloudflare-quality.js",
+    "./plugins/cloudflare/no-only-tests": "./dist/plugins/cloudflare-no-only-tests.js",
     "./plugins/zod": "./dist/plugins/zod.js",
     "./plugins/no-iife": "./dist/plugins/no-iife.js",
     "./plugins/no-middle-spread": "./dist/plugins/no-middle-spread.js",
@@ -53,7 +56,6 @@
       "default": "./dist/swift-format.js"
     },
     "./swift-format.json": "./swift-format.json",
-    "./plugins/anti-slop": "./dist/plugins/anti-slop.js",
     "./plugins/stylistic": "./dist/plugins/stylistic.js",
     "./plugins/import": "./dist/plugins/import.js",
     "./plugins/require-multiline-arrow-braces": "./dist/plugins/require-multiline-arrow-braces.js"
@@ -76,20 +78,24 @@
     "test:swift-lint": "swift test --package-path swift/SwiftLintChecks && SWIFT_LINT_TEST=1 pnpm test src/packed-consumer.test.ts"
   },
   "dependencies": {
-    "@kamaal111/oxlint-plugin-anti-slop": "^0.0.5",
+    "@cloudflare/oxlint-config": "0.3.0",
     "@stylistic/eslint-plugin": "5.10.0",
     "eslint-plugin-import": "^2.32.0"
   },
   "devDependencies": {
-    "@oxlint/plugins": "^1.88.0",
+    "@oxlint/plugins": "^1.97.0",
     "@types/node": "^22.20.5",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.0",
     "oxfmt": "^0.73.0",
-    "oxlint": "^1.88.0",
-    "oxlint-tsgolint": "^7.0.2004",
+    "oxlint": "^1.97.0",
+    "tsrs": "^7.1.0-rc.3",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5"
+  },
+  "peerDependencies": {
+    "oxlint": "^1.97.0",
+    "tsrs": "^7.1.0-rc.3"
   },
   "lint-staged": {
     "*.{js,mjs,cjs,ts}": "pnpm run lint",
@@ -103,6 +109,6 @@
     }
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^22.18.0 || >=24.0.0"
   }
 }

@@ -11,7 +11,7 @@ Check Swift sources recursively (default: current directory).
 Requires Swift 6.4 or newer. Use -- before paths beginning with a dash.
 `;
 
-function runSwift(paths: readonly string[]): void {
+function runSwift(paths: ReadonlyArray<string>): void {
   const packageDirectory = url.fileURLToPath(new URL('../swift/SwiftLintChecks', import.meta.url));
 
   const child = childProcess.spawn(

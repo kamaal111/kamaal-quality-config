@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import url from 'node:url';
 
-const repositoryRoot = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
+const repositoryRoot = path.resolve(import.meta.dirname, '..');
 const distDir = path.join(repositoryRoot, 'dist');
 
 const configs = [
@@ -13,7 +12,10 @@ const configs = [
 
 await Promise.all(
   configs.map(async ({ moduleName, filename }) => {
-    const module = await import(path.join(distDir, moduleName));
+    const module: unknown = await import(path.join(distDir, moduleName));
+    if (!module || typeof module !== 'object' || !('default' in module)) {
+      throw new Error(`Missing config export in ${moduleName}`);
+    }
     await fs.writeFile(path.join(repositoryRoot, filename), `${JSON.stringify(module.default, null, 2)}\n`);
   }),
 );

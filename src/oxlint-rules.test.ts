@@ -3,7 +3,7 @@ import path from 'node:path';
 import oxlintConfig from './oxlint.ts';
 import { lintWithConfig } from './plugins/test-utils/lint-with-rule.ts';
 
-function lint(ruleId: keyof typeof oxlintConfig.rules, source: string) {
+function lint(ruleId: string & keyof typeof oxlintConfig.rules, source: string) {
   return lintWithConfig({
     config: {
       jsPlugins: [path.resolve('node_modules/@stylistic/eslint-plugin/dist/index.js')],

@@ -14,7 +14,7 @@ interface ImportSpecifierNode extends AstNode {
 interface ImportDeclarationNode extends AstNode {
   type: 'ImportDeclaration';
   importKind?: 'type' | 'value';
-  specifiers: (ImportSpecifierNode | { type: 'ImportDefaultSpecifier' | 'ImportNamespaceSpecifier' })[];
+  specifiers: Array<ImportSpecifierNode | { type: 'ImportDefaultSpecifier' | 'ImportNamespaceSpecifier' }>;
   source: AstNode;
 }
 

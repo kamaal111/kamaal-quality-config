@@ -2,9 +2,10 @@
 import childProcess from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import url from 'node:url';
 
-const repositoryRoot = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
+import packageJSON from '../package.json' with { type: 'json' };
+
+const repositoryRoot = path.resolve(import.meta.dirname, '..');
 
 const packageJSONPath = path.join(repositoryRoot, 'package.json');
 
@@ -15,11 +16,9 @@ function fail(message: string): never {
 
 const version = process.argv[2];
 
-if (version == null || version.length === 0) {
+if (version === undefined || version.length === 0) {
   fail('Missing version argument. Usage: pnpm release <version>');
 }
-
-const packageJSON: { name: string; version: string } = JSON.parse(await fs.readFile(packageJSONPath, 'utf-8'));
 
 const response = await fetch(`https://registry.npmjs.org/${packageJSON.name}/${version}`);
 

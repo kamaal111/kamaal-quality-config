@@ -93,7 +93,12 @@ export const nested = () =>
 
   const result = await lint(source);
 
-  const module = await import(`data:text/javascript;base64,${Buffer.from(result.fixedSource).toString('base64')}`);
+  const module: unknown = await import(
+    `data:text/javascript;base64,${Buffer.from(result.fixedSource).toString('base64')}`
+  );
+  if (!isFixedModule(module)) {
+    throw new Error('Missing function in fixed module');
+  }
 
   expect(result.isReported).toBe(true);
   expect(module.double(3)).toBe(6);
@@ -102,3 +107,26 @@ export const nested = () =>
   expect(module.nested()()).toBe(42);
   expect(module.mapped()).toEqual([2, 4]);
 });
+
+function isFixedModule(value: unknown): value is {
+  double(input: number): number;
+  asyncAnswer(): Promise<number>;
+  sequence(): number;
+  nested(): () => number;
+  mapped(): Array<number>;
+} {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'double' in value &&
+    typeof value.double === 'function' &&
+    'asyncAnswer' in value &&
+    typeof value.asyncAnswer === 'function' &&
+    'sequence' in value &&
+    typeof value.sequence === 'function' &&
+    'nested' in value &&
+    typeof value.nested === 'function' &&
+    'mapped' in value &&
+    typeof value.mapped === 'function'
+  );
+}
