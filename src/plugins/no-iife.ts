@@ -15,7 +15,7 @@ function isFunctionExpression(callee: ESTree.CallExpression['callee']): boolean 
     case 'SequenceExpression': {
       const last = callee.expressions.at(-1);
 
-      return last != null && isFunctionExpression(last);
+      return last !== undefined && isFunctionExpression(last);
     }
 
     default:
@@ -23,7 +23,7 @@ function isFunctionExpression(callee: ESTree.CallExpression['callee']): boolean 
   }
 }
 
-function isFunctionMethod(callee: ESTree.CallExpression['callee'], methods: readonly string[]): boolean {
+function isFunctionMethod(callee: ESTree.CallExpression['callee'], methods: ReadonlyArray<string>): boolean {
   if (callee.type !== 'MemberExpression' || !isFunctionExpression(callee.object)) {
     return false;
   }

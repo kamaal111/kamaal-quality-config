@@ -12,9 +12,9 @@ interface MultilineArrow {
   bodyStart: number;
 }
 
-function blockBody(arrow: MultilineArrow, arrows: readonly MultilineArrow[], context: RuleContext): string {
+function blockBody(arrow: MultilineArrow, arrows: ReadonlyArray<MultilineArrow>, context: RuleContext): string {
   const source = context.sourceCode.getText(arrow.node);
-  const insertions: { offset: number; text: string }[] = [];
+  const insertions: Array<{ offset: number; text: string }> = [];
 
   for (const candidate of arrows) {
     if (candidate.bodyStart >= arrow.bodyStart && candidate.node.range[1] <= arrow.node.range[1]) {
@@ -44,7 +44,7 @@ export default {
     'require-multiline-arrow-braces': {
       meta: { type: 'suggestion', fixable: 'code' },
       create(context: RuleContext) {
-        const arrows: MultilineArrow[] = [];
+        const arrows: Array<MultilineArrow> = [];
 
         return {
           ArrowFunctionExpression(node: ArrowFunctionNode) {

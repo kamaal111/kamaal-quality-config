@@ -2,7 +2,7 @@ import type { AstNode, RuleContext } from './rule-context.ts';
 
 interface ObjectExpressionNode extends AstNode {
   type: 'ObjectExpression';
-  readonly properties: readonly AstNode[];
+  readonly properties: ReadonlyArray<AstNode>;
 }
 
 export default {

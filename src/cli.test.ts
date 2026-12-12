@@ -20,7 +20,7 @@ async function fakeSwift(source: string) {
   return directory;
 }
 
-function run(args: readonly string[], executablePath = workspace) {
+function run(args: ReadonlyArray<string>, executablePath = workspace) {
   return childProcess.spawnSync(process.execPath, [cli, ...args], {
     cwd: workspace,
     env: { ...process.env, PATH: executablePath },
@@ -112,7 +112,7 @@ test('forwards SIGTERM and terminates with the child signal', async () => {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 
-  const output: string[] = [];
+  const output: Array<string> = [];
   child.stdout.on('data', data => output.push(String(data)));
   const closed = events.once(child, 'close');
 

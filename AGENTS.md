@@ -26,10 +26,9 @@ container. Prefer the standalone pnpm installed by post-create over any image-pr
 ## Conventions
 
 - Everything is TypeScript.
-- `src/oxlint.ts` builds the oxlint config object, not a rule implementation — the actual rules live in
-  `@kamaal111/oxlint-plugin-anti-slop`. The rule map is generated from `Object.keys(antiSlopPlugin.rules)`,
-  so every rule the anti-slop plugin exports is enabled by default. Do not hardcode individual rule
-  names — bumping the `@kamaal111/oxlint-plugin-anti-slop` dependency is enough to pick up new rules.
+- `src/oxlint.ts` layers local rules over `@cloudflare/oxlint-config`. Derive local rule maps
+  from plugin exports. Keep upstream file URLs out of generated JSON by resolving plugins through
+  the package's Cloudflare wrappers. Verify both packed config formats when upgrading the preset.
 - `src/index.ts` exports the root namespace (`oxlint`, `oxfmt`, and `swiftFormat`) and re-exports the named configs.
 - `pnpm build` also runs `scripts/generate-json-config.ts`, which imports the built `dist/oxlint.js`
   config object and serializes it to `dist/oxlintrc.json`. This is the primary consumption artifact:

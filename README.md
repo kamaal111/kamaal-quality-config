@@ -2,8 +2,9 @@
 
 Kamaal Farah's shared quality configs for [oxlint and oxfmt](https://oxc.rs), Swift format, and custom Swift lint checks.
 
-Currently enables every rule from [`@kamaal111/oxlint-plugin-anti-slop`](https://github.com/kamaal111/anti-slop),
-Kamaal's fork of [`dmmulroy/anti-slop`](https://github.com/dmmulroy/anti-slop), plus a curated set of
+The [Cloudflare Oxlint preset](https://github.com/cloudflare/oxlint-config) provides the baseline.
+Local rules take precedence, including allowing inline types in mixed imports and requiring
+`import type` for type-only imports. The config adds a curated set of
 rules from oxlint's built-in `typescript`, `unicorn`, `oxc`, and `vitest` plugins and from
 `eslint-plugin-import` (via oxlint's `jsPlugins`), plus selected rules from `@stylistic/eslint-plugin` and nine hand-written local rules:
 
@@ -77,7 +78,7 @@ More rule sources will be folded in over time.
 
 ## Install
 
-Consumers require Node.js 22.12.0 or newer.
+Consumers require Node.js 22.18+ on the 22.x line or 24+.
 
 ```sh
 pnpm add -D @kamaal111/kamaal-quality-config
@@ -96,15 +97,16 @@ Extend it from your `.oxlintrc.json`:
 }
 ```
 
-The shared config owns its external JavaScript plugins, including
-`@stylistic/eslint-plugin`, `eslint-plugin-import`, and
-`@kamaal111/oxlint-plugin-anti-slop`. Consumers do not need to declare those plugins
-directly or repeat their rule settings. Install `oxlint` and `oxlint-tsgolint`
-as development tools if your project does not already provide them:
+With pnpm's default settings, the install command above also installs the `oxlint` and `tsrs`
+peers for type-aware linting and compiler diagnostics. Run the linter from your project root.
 
 ```sh
-pnpm add -D oxlint oxlint-tsgolint
+pnpm exec oxlint
 ```
+
+If automatic peer installation is disabled, install `oxlint@^1.97.0` and `tsrs@^7.1.0-rc.3`
+as dev dependencies. When migrating, remove `oxlint-tsgolint`, any `anti-slop/*` overrides,
+and references to `@kamaal111/kamaal-quality-config/plugins/anti-slop`.
 
 Plugin entry points are exported by this package so both JSON and TypeScript
 configs resolve plugins through the shared package's own dependencies. This
@@ -122,6 +124,8 @@ import { defineConfig } from 'oxlint';
 
 export default defineConfig({
   extends: [kamaalOxlintConfig],
+  env: kamaalOxlintConfig.env,
+  ignorePatterns: kamaalOxlintConfig.ignorePatterns,
 });
 ```
 

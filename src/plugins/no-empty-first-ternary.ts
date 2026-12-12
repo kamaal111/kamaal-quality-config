@@ -29,7 +29,7 @@ function isEmptyBranch(node: Expression): boolean {
   }
 }
 
-function invertedNullishOperators(node: Expression, sourceCode: SourceCode): OperatorReplacement[] | undefined {
+function invertedNullishOperators(node: Expression, sourceCode: SourceCode): Array<OperatorReplacement> | undefined {
   if (
     node.type === 'BinaryExpression' &&
     (node.operator === '==' || node.operator === '===') &&

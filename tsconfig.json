@@ -3,8 +3,9 @@
     "target": "es2022",
     "module": "NodeNext",
     "moduleResolution": "nodenext",
-    "types": ["node"],
+    "types": ["node", "vitest/globals"],
     "strict": true,
+    "resolveJsonModule": true,
     "noEmit": true,
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
@@ -13,6 +14,5 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src/**/*.ts"],
-  "exclude": ["src/**/*.test.ts"]
+  "include": ["src/**/*.ts", "scripts/**/*.ts"]
 }

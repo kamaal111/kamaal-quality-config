@@ -6,6 +6,14 @@ import url from 'node:url';
 
 import packageJSON from '../package.json' with { type: 'json' };
 
+function runSwift(directory: string, args: ReadonlyArray<string>) {
+  return childProcess.spawnSync('swift', args, {
+    cwd: directory,
+    encoding: 'utf8',
+    timeout: 120_000,
+  });
+}
+
 const repositoryRoot = url.fileURLToPath(new URL('../', import.meta.url));
 
 const consumerNode = process.env.CONSUMER_NODE ?? process.execPath;
@@ -17,6 +25,8 @@ afterAll(async () => {
 });
 
 beforeAll(async () => {
+  // The pnpm shim runs node by name. CI supplies a separate Node 22 executable.
+  await fs.symlink(consumerNode, path.join(workspace, 'node'));
   const tarball = path.join(workspace, 'quality-config.tgz');
 
   childProcess.execFileSync('pnpm', ['pack', '--out', tarball], {
@@ -30,11 +40,7 @@ beforeAll(async () => {
     JSON.stringify({
       private: true,
       type: 'module',
-      dependencies: {
-        [packageJSON.name]: `file:${tarball}`,
-        oxlint: packageJSON.devDependencies.oxlint,
-        'oxlint-tsgolint': packageJSON.devDependencies['oxlint-tsgolint'],
-      },
+      devDependencies: { [packageJSON.name]: `file:${tarball}` },
     }),
   );
 
@@ -122,16 +128,21 @@ test('packed exports and generated configuration load in the consumer runtime', 
   expect(result.swiftJSON).toEqual(result.swiftConfig);
   expect(result.installedSwiftConfig).toEqual(result.swiftConfig);
   expect(result.swiftConfig.indentation).toEqual({ spaces: 4 });
-  expect(result.engine).toBe('>=22.12.0');
+  expect(result.engine).toBe('^22.18.0 || >=24.0.0');
 });
 
 describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration', configuration => {
-  test('loads plugins without direct consumer plugin dependencies', () => {
-    const lint = childProcess.spawnSync(
-      consumerNode,
-      ['node_modules/oxlint/bin/oxlint', '-c', configuration, 'clean.js'],
-      { cwd: workspace, encoding: 'utf8', timeout: 30_000 },
-    );
+  function runOxlint(...args: Array<string>) {
+    return childProcess.spawnSync(path.join(workspace, 'node_modules/.bin/oxlint'), ['-c', configuration, ...args], {
+      cwd: workspace,
+      encoding: 'utf8',
+      timeout: 30_000,
+      env: { ...process.env, PATH: [workspace, process.env.PATH].join(path.delimiter) },
+    });
+  }
+
+  test('loads the CLI and plugins with only the shared package installed', () => {
+    const lint = runOxlint('clean.js');
 
     expect(lint.error).toBeUndefined();
     expect(lint.stderr).toBe('');
@@ -150,11 +161,7 @@ describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration',
   ])('accepts %s', async (filename, source) => {
     await fs.writeFile(path.join(workspace, filename), source);
 
-    const lint = childProcess.spawnSync(
-      consumerNode,
-      ['node_modules/oxlint/bin/oxlint', '-c', configuration, filename],
-      { cwd: workspace, encoding: 'utf8', timeout: 30_000 },
-    );
+    const lint = runOxlint(filename);
 
     expect(lint.error).toBeUndefined();
     expect(lint.stderr).toBe('');
@@ -163,6 +170,13 @@ describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration',
   });
 
   test.each([
+    ['type-error.ts', 'export const answer: number = "wrong";', 'typescript(TS2322)'],
+    ['eval.js', "eval('1 + 1');", 'eslint(no-eval)'],
+    [
+      'types.ts',
+      "import { type OxlintConfig } from 'oxlint'; export type Options = OxlintConfig;",
+      'kamaal-imports(no-all-inline-type-imports)',
+    ],
     ['iife.js', 'export const answer = (() => 42)();', 'kamaal-functions(no-iife)'],
     ['arrows.js', 'export const answer = () =>\n  42;', 'kamaal-arrows(require-multiline-arrow-braces)'],
     ['ternary.js', 'export const result = loading ? [] : items;', 'kamaal-ternary(no-empty-first-ternary)'],
@@ -190,37 +204,30 @@ describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration',
   ])('rejects %s', async (filename, source, diagnostic) => {
     await fs.writeFile(path.join(workspace, filename), source);
 
-    const lint = childProcess.spawnSync(
-      consumerNode,
-      ['node_modules/oxlint/bin/oxlint', '-c', configuration, '--format', 'json', filename],
-      { cwd: workspace, encoding: 'utf8', timeout: 30_000 },
-    );
+    const lint = runOxlint('--format', 'json', filename);
 
     expect(lint.error).toBeUndefined();
     expect(lint.stderr).toBe('');
     expect(lint.status).toBe(1);
-    expect(lint.stdout).toContain(diagnostic);
+    expect(JSON.parse(lint.stdout).diagnostics).toContainEqual(expect.objectContaining({ code: diagnostic }));
   });
 
   test('accepts independent error handling scopes', async () => {
     const filename = 'independent-handlers.js';
     await fs.writeFile(
       path.join(workspace, filename),
-      `try { load(); } catch {}
+      `try { JSON.parse("1"); } catch { /* ignored */ }
 
 try {
-  function save() { try { write(); } catch {} }
+  const input = String(Date.now());
+  const save = () => { try { JSON.parse(input); } catch { /* ignored */ } };
 
   save();
-} catch {}
+} catch { /* ignored */ }
 `,
     );
 
-    const lint = childProcess.spawnSync(
-      consumerNode,
-      ['node_modules/oxlint/bin/oxlint', '-c', configuration, '--format', 'json', filename],
-      { cwd: workspace, encoding: 'utf8', timeout: 30_000 },
-    );
+    const lint = runOxlint('--format', 'json', filename);
 
     expect(lint.error).toBeUndefined();
     expect(lint.stderr).toBe('');
@@ -232,15 +239,7 @@ try {
     const filename = 'fixed-loop.js';
     await fs.writeFile(path.join(workspace, filename), 'export function work() { for (;;) { break; } }\n');
 
-    const fix = childProcess.spawnSync(
-      consumerNode,
-      ['node_modules/oxlint/bin/oxlint', '-c', configuration, '--fix', filename],
-      {
-        cwd: workspace,
-        encoding: 'utf8',
-        timeout: 30_000,
-      },
-    );
+    const fix = runOxlint('--fix', filename);
 
     expect(fix.error).toBeUndefined();
     expect(fix.stderr).toBe('');
@@ -249,15 +248,7 @@ try {
       'export function work() { while (true) { break; } }\n',
     );
 
-    const lint = childProcess.spawnSync(
-      consumerNode,
-      ['node_modules/oxlint/bin/oxlint', '-c', configuration, '--format', 'json', filename],
-      {
-        cwd: workspace,
-        encoding: 'utf8',
-        timeout: 30_000,
-      },
-    );
+    const lint = runOxlint('--format', 'json', filename);
 
     expect(lint.error).toBeUndefined();
     expect(lint.stderr).toBe('');
@@ -272,15 +263,7 @@ try {
     const file = path.join(workspace, 'nonempty-fix.js');
     await fs.writeFile(file, source);
 
-    const lint = childProcess.spawnSync(
-      consumerNode,
-      ['node_modules/oxlint/bin/oxlint', '-c', configuration, '--fix', 'nonempty-fix.js'],
-      {
-        cwd: workspace,
-        encoding: 'utf8',
-        timeout: 30_000,
-      },
-    );
+    const lint = runOxlint('--fix', 'nonempty-fix.js');
 
     expect(lint.error).toBeUndefined();
     expect(lint.stderr).toBe('');
@@ -297,14 +280,6 @@ describe.skipIf(process.env.SWIFT_FORMAT_TEST !== '1')('packed Swift format conf
     await fs.cp(path.join(repositoryRoot, 'fixtures/swift-format'), directory, { recursive: true });
 
     return directory;
-  }
-
-  function runSwift(directory: string, args: readonly string[]) {
-    return childProcess.spawnSync('swift', args, {
-      cwd: directory,
-      encoding: 'utf8',
-      timeout: 120_000,
-    });
   }
 
   test('builds and lints a clean Swift package using the installed configuration', async () => {
@@ -410,7 +385,7 @@ test('packed package installs the kqc executable and only Swift source artifacts
 describe.skipIf(process.env.SWIFT_LINT_TEST !== '1')('packed Swift lint CLI', () => {
   const cli = path.join(workspace, 'node_modules', packageJSON.name, 'dist/cli.js');
 
-  function lint(directory: string, args: readonly string[] = []) {
+  function lint(directory: string, args: ReadonlyArray<string> = []) {
     return childProcess.spawnSync(consumerNode, [cli, 'swift-lint', ...args], {
       cwd: directory,
       encoding: 'utf8',
