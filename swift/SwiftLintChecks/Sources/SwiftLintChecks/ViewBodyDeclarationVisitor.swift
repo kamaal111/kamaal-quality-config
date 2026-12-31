@@ -7,9 +7,7 @@ final class ViewBodyDeclarationVisitor: SyntaxVisitor {
         guard node.parent?.is(MemberBlockItemSyntax.self) == true else { return .visitChildren }
         for binding in node.bindings {
             guard binding.pattern.as(IdentifierPatternSyntax.self)?.identifier.text == "body",
-                let type = binding.typeAnnotation?.type.as(SomeOrAnyTypeSyntax.self),
-                type.someOrAnySpecifier.tokenKind == .keyword(.some),
-                ["View", "SwiftUI.View"].contains(type.constraint.trimmedDescription),
+                binding.declaresOpaqueView,
                 let accessors = binding.accessorBlock
             else { continue }
             let locals = BodyLocalDeclarationVisitor(viewMode: .sourceAccurate)
@@ -28,7 +26,11 @@ private final class BodyLocalDeclarationVisitor: SyntaxVisitor {
         violations.append(
             LintViolation(
                 position: node.bindingSpecifier.positionAfterSkippingLeadingTrivia,
-                rule: .viewBodyDeclarations
+                rule: .viewBodyDeclarations,
+                message: """
+                Move derived values into private computed properties on the enclosing view and keep the view markup in body. \
+                Inline simple expressions that depend on a builder closure's parameters.
+                """
             )
         )
         return .visitChildren

@@ -17,7 +17,8 @@ final class NoNestedDoCatchVisitor: SyntaxVisitor {
                 violations.append(
                     LintViolation(
                         position: node.doKeyword.positionAfterSkippingLeadingTrivia,
-                        rule: .noNestedDoCatch
+                        rule: .noNestedDoCatch,
+                        message: "Avoid nested do/catch statements. Extract error handling into a helper or use sequential do/catch blocks."
                     )
                 )
                 return .visitChildren

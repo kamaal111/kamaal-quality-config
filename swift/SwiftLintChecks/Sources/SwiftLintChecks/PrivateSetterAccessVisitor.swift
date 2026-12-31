@@ -6,7 +6,11 @@ final class PrivateSetterAccessVisitor: SyntaxVisitor {
     override func visit(_ node: DeclModifierSyntax) -> SyntaxVisitorContinueKind {
         if node.detail?.detail.text == "set", node.name.tokenKind != .keyword(.private) {
             violations.append(
-                LintViolation(position: node.name.positionAfterSkippingLeadingTrivia, rule: .privateSetterAccess)
+                LintViolation(
+                    position: node.name.positionAfterSkippingLeadingTrivia,
+                    rule: .privateSetterAccess,
+                    message: "Use private(set) for explicit setter access."
+                )
             )
         }
         return .visitChildren

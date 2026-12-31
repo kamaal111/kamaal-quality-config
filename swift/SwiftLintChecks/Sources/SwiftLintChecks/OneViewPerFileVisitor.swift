@@ -26,7 +26,13 @@ final class OneViewPerFileVisitor: SyntaxVisitor {
         else { return }
 
         if foundView {
-            violations.append(LintViolation(position: name.positionAfterSkippingLeadingTrivia, rule: .oneViewPerFile))
+            violations.append(
+                LintViolation(
+                    position: name.positionAfterSkippingLeadingTrivia,
+                    rule: .oneViewPerFile,
+                    message: "Move this view into its own file."
+                )
+            )
         }
         foundView = true
     }

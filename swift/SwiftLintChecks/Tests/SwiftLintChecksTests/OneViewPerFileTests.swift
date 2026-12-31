@@ -27,8 +27,9 @@ struct OneViewPerFileTests {
             fileprivate enum Label: View {}
             private struct Footer: SwiftUI.View {}
             extension Other: View {}
-            class Model: Other.View {}
-            func make() { struct Local: View {} }
+            class Model: Other.View {
+                func make() { struct Local: View {} }
+            }
             """
         #expect(SwiftLint.diagnostics(source: source, path: "Header.swift").isEmpty)
         #expect(SwiftLint.diagnostics(source: "struct Footer: SwiftUI.View {}", path: "Footer.swift").isEmpty)

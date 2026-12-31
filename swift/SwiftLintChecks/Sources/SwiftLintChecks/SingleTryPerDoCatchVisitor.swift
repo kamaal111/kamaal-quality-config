@@ -21,7 +21,14 @@ final class SingleTryPerDoCatchVisitor: SyntaxVisitor {
                     violations.append(
                         LintViolation(
                             position: node.tryKeyword.positionAfterSkippingLeadingTrivia,
-                            rule: .singleTryPerDoCatch
+                            rule: .singleTryPerDoCatch,
+                            message: """
+                            Keep at most one plain try expression in each do/catch body. \
+                            Give each throwing operation its own do/catch, or extract it into a helper that handles its error. \
+                            For a returned value, declare a typed let before do and assign it inside; \
+                            the catch must exit, rethrow, or assign a fallback before the value is used afterward. \
+                            Choose error handling for each operation rather than combining calls under one try.
+                            """
                         )
                     )
                 }

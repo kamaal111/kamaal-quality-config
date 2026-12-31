@@ -441,7 +441,7 @@ Without paths, the command checks the current directory recursively. Explicit fi
 paths are relative to your working directory. Recursive scanning skips hidden paths (including
 `.build`), `node_modules`, symlinks, and non-Swift files. Use `--` before paths starting with a dash.
 
-All twelve checks run whenever you invoke `kqc swift-lint`:
+All fourteen checks run whenever you invoke `kqc swift-lint`:
 
 - `no_default_arguments`: remove defaults from functions, methods, initializers, subscripts and enum
   associated values. When migrating from `func load(limit: Int = 10)`, use `func load(limit: Int)`
@@ -451,6 +451,28 @@ All twelve checks run whenever you invoke `kqc swift-lint`:
 - `collection_layout`: in multiline array and dictionary literals, start each subsequent element
   on a new line. Split adjacent entries such as `1, 2` across lines or keep the entire literal
   on one line as `[1, 2]`. Brackets may share lines with elements.
+- `member_order` requires the following order in each type and extension. Skip unused sections
+  and keep any order within a section. Each nested type and each conditional compilation branch
+  starts fresh. Unknown declarations and conditional compilation boundaries reset comparisons.
+  1. Nested types, type aliases and enum cases
+  2. Static and class properties
+  3. `@Environment` and `@EnvironmentObject` properties
+  4. `@State`, `@StateObject`, `@FocusState` and `@GestureState` properties
+  5. Stored properties, including those with only `willSet` or `didSet` observers
+  6. Computed properties and subscripts
+  7. Initializers and deinitializers
+  8. Computed `body`
+  9. Other computed properties returning `some View`
+  10. Methods
+  11. Private and fileprivate methods
+
+  For example, move `let id: Int` above `func refresh()` and place `private func reset()` last.
+
+- `top_level_declaration` rejects file-scope functions and public or package type aliases,
+  including in `#if` branches. Move a free `func refresh()` into its owning type as an instance
+  or static method. Replace `public typealias ID = Int` with direct uses of `Int`.
+  Internal aliases such as `typealias ID = Int`, private aliases, nested aliases and local
+  functions remain allowed.
 - `member_spacing`: separate methods and initializers from adjacent members with a blank line.
 - `multiline_chain_spacing`: put each chained call on its own line in multiline expressions.
 - `one_view_per_file`: keep one top-level struct, class or enum explicitly conforming to

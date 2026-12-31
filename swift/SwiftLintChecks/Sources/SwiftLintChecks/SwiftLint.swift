@@ -32,6 +32,10 @@ enum SwiftLint {
         testNameBackticks.walk(tree)
         let collectionLayout = CollectionLayoutVisitor(converter: converter)
         collectionLayout.walk(tree)
+        let order = MemberOrderVisitor(viewMode: .sourceAccurate)
+        order.walk(tree)
+        let declarations = TopLevelDeclarationVisitor(viewMode: .sourceAccurate)
+        declarations.walk(tree)
         let violations =
             visitor.violations + chains.violations + bodies.violations + tries.violations
             + handlers.violations + setters.violations + switchAssignments.violations
@@ -39,13 +43,14 @@ enum SwiftLint {
             + testNameBackticks.violations
             + collectionLayout.violations
             + views.violations + anyViews.violations
+            + order.violations + declarations.violations
         return
             violations
             .sorted { $0.position < $1.position }
             .map { violation in
                 let location = converter.location(for: violation.position)
                 return
-                    "\(path):\(location.line):\(location.column): error: \(violation.rule.message) [\(violation.rule.rawValue)]"
+                    "\(path):\(location.line):\(location.column): error: \(violation.message) [\(violation.rule.rawValue)]"
             }
     }
 }
@@ -61,7 +66,11 @@ private final class MemberSpacingVisitor: SyntaxVisitor {
             let trivia = previous.trailingTrivia + current.leadingTrivia
             if !Self.hasBlankLineBeforeDeclaration(trivia) {
                 violations.append(
-                    LintViolation(position: current.positionAfterSkippingLeadingTrivia, rule: .memberSpacing)
+                    LintViolation(
+                        position: current.positionAfterSkippingLeadingTrivia,
+                        rule: .memberSpacing,
+                        message: "Separate initializers and methods from adjacent members with a blank line."
+                    )
                 )
             }
         }
