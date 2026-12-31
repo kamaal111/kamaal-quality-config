@@ -1,5 +1,5 @@
 import antiSlopPlugin from '@kamaal111/oxlint-plugin-anti-slop';
-import { defineConfig } from 'oxlint';
+import { defineConfig, type DummyRuleMap } from 'oxlint';
 
 import { pluginRules } from './plugin-rules.ts';
 import consistentInlineTypeImportsPlugin from './plugins/consistent-inline-type-imports.ts';
@@ -15,6 +15,69 @@ import oneExportedClassPlugin from './plugins/one-exported-class.ts';
 import preferWhileTruePlugin from './plugins/prefer-while-true.ts';
 import requireMultilineArrowBracesPlugin from './plugins/require-multiline-arrow-braces.ts';
 import zodPlugin from './plugins/zod.ts';
+
+export interface ImportRestriction {
+  message?: string;
+  importNames?: string[];
+  allowImportNames?: string[];
+}
+
+interface Restrictions {
+  properties?: readonly { object: string; property: string; message?: string }[];
+  importPaths?: readonly (string | (ImportRestriction & { name: string }))[];
+  importPatterns?: readonly (ImportRestriction & ({ regex: string } | { group: string[] }))[];
+}
+
+const reflectionMessage = 'Use typed access or validate unknown input.';
+
+export function createOxlintRestrictions(options?: Restrictions) {
+  const properties = options?.properties ?? [];
+  const importPaths = options?.importPaths ?? [];
+  const importPatterns = options?.importPatterns ?? [];
+
+  return {
+    'no-restricted-imports': [
+      'error',
+      {
+        paths: [...importPaths],
+        patterns: [
+          {
+            regex: '^node:',
+            allowImportNames: ['default'],
+            message: "Use a default import for Node.js modules, for example: import path from 'node:path';",
+          },
+          ...importPatterns,
+        ],
+      },
+    ],
+    'no-restricted-properties': [
+      'error',
+      { property: '_unsafeUnwrap', message: 'Check isOk() before accessing value.' },
+      { property: '_unsafeUnwrapErr', message: 'Check isErr() before accessing error.' },
+      {
+        object: 'Object',
+        property: 'assign',
+        message: 'Use explicit typed assignments or object spread instead of Object.assign.',
+      },
+      ...['globalThis', 'window', 'self', 'global'].map(object => ({
+        object,
+        property: 'Reflect',
+        message: reflectionMessage,
+      })),
+      ...[
+        'getOwnPropertyDescriptor',
+        'getOwnPropertyDescriptors',
+        'getOwnPropertyNames',
+        'getOwnPropertySymbols',
+        'getPrototypeOf',
+        'setPrototypeOf',
+        'defineProperty',
+        'defineProperties',
+      ].map(property => ({ object: 'Object', property, message: reflectionMessage })),
+      ...properties,
+    ],
+  } satisfies DummyRuleMap;
+}
 
 const antiSlopRules = pluginRules('anti-slop', Object.keys(antiSlopPlugin.rules));
 
@@ -96,19 +159,21 @@ export default defineConfig({
       specifier: '@kamaal111/kamaal-quality-config/plugins/no-empty-first-ternary',
     },
   ],
-  options: { typeAware: true },
-  categories: { correctness: 'error' },
+  options: { typeAware: true, reportUnusedDisableDirectives: 'error' },
   overrides: [
     {
       files: ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'],
       rules: {
         ...pluginRules(noReturnErrorPlugin.meta.name, Object.keys(noReturnErrorPlugin.rules)),
         ...pluginRules(oneExportedClassPlugin.meta.name, Object.keys(oneExportedClassPlugin.rules)),
+        'no-restricted-globals': ['error', { name: 'Reflect', message: reflectionMessage }],
       },
     },
   ],
+  categories: { correctness: 'error' },
   rules: {
     ...antiSlopRules,
+    ...createOxlintRestrictions(),
     ...noNestedTryRules,
     ...zodRules,
     ...preferWhileTrueRules,
@@ -126,28 +191,6 @@ export default defineConfig({
           { blankLine: 'always', prev: '*', next: 'method' },
           { blankLine: 'always', prev: 'method', next: '*' },
         ],
-      },
-    ],
-    'no-restricted-imports': [
-      'error',
-      {
-        patterns: [
-          {
-            regex: '^node:',
-            allowImportNames: ['default'],
-            message: "Use a default import for Node.js modules, for example: import path from 'node:path';",
-          },
-        ],
-      },
-    ],
-    'no-restricted-properties': [
-      'error',
-      { property: '_unsafeUnwrap', message: 'Check isOk() before accessing value.' },
-      { property: '_unsafeUnwrapErr', message: 'Check isErr() before accessing error.' },
-      {
-        object: 'Object',
-        property: 'assign',
-        message: 'Use explicit typed assignments or object spread instead of Object.assign.',
       },
     ],
     curly: 'error',

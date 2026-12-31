@@ -335,6 +335,42 @@ as does explicitly disabling the guard alongside a protected rule. A blanket
 `disable-next-line` leaves the directive's own line visible. Review blanket disables
 and changes to the guard itself during code review.
 
+#### Reflection and unused suppressions
+
+**Breaking changes.** Unused disable directives now fail linting. Remove stale
+`// oxlint-disable-next-line` comments and keep suppressions scoped to actual diagnostics.
+
+In `.ts`, `.tsx`, `.mts` and `.cts`, replace bare `Reflect` access such as
+`Reflect.get(user, 'name')` with `user.name` on a typed value. For unknown input,
+validate it first, for example with `UserSchema.parse(input).name`.
+
+Across JavaScript and TypeScript, the config restricts `Reflect` on `globalThis`,
+`window`, `self` and `global`. It also restricts these `Object` methods:
+`getOwnPropertyDescriptor`, `getOwnPropertyDescriptors`, `getOwnPropertyNames`,
+`getOwnPropertySymbols`, `getPrototypeOf`, `setPrototypeOf`, `defineProperty` and
+`defineProperties`. Prefer constructing a typed object with explicit fields.
+Unrelated methods such as `custom.defineProperty()` remain allowed.
+
+#### Extending restrictions
+
+Replacing a rule's options can discard inherited entries. In `oxlint.config.ts`,
+use the named helper from the package root or the `/oxlint` subpath to append
+entries while keeping the default property and Node.js import restrictions.
+
+```ts
+import { createOxlintRestrictions, oxlint } from '@kamaal111/kamaal-quality-config';
+import { defineConfig } from 'oxlint';
+
+export default defineConfig({
+  extends: [oxlint],
+  rules: createOxlintRestrictions({
+    properties: [{ object: 'Object', property: 'freeze' }],
+    importPaths: [{ name: 'lodash', message: 'Use native utilities.' }],
+    importPatterns: [{ group: ['legacy/*'] }],
+  }),
+});
+```
+
 ### oxfmt
 
 The package also ships a shared [oxfmt](https://oxc.rs) style config at the `./oxfmt` subpath. Unlike

@@ -2,7 +2,7 @@ export { default } from './namespace.ts';
 
 export { default as oxfmt } from './oxfmt.ts';
 
-export { default as oxlint } from './oxlint.ts';
+export { createOxlintRestrictions, default as oxlint } from './oxlint.ts';
 
 export { default as stylelint } from './stylelint.ts';
 
