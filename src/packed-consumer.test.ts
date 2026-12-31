@@ -188,6 +188,12 @@ describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration',
     ],
     ['classes.js', 'export class A { value = 1; }\n\nexport default class B { value = 2; }'],
     ['named-function.js', 'function answer() {\n  return 42;\n}\n\nexport const result = answer();\n'],
+    [
+      'ordinary.ts',
+      'const obj = { name: "Ada" }; const custom = { defineProperty() { return obj.name; } }; export const result = custom.defineProperty();',
+    ],
+    ['used.ts', '// oxlint-disable-next-line no-restricted-globals\nexport const result = Reflect.has({}, "x");'],
+    ['default.ts', 'import path from "node:path";\n\nexport const result = path.sep;'],
     ['concise-arrow.js', 'export const answer = () => 42;'],
     ['object-arrow.js', 'export const user = () => ({\n  name: "Kamaal",\n});'],
     [
@@ -239,6 +245,55 @@ describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration',
     ...['ts', 'tsx', 'mts', 'cts'].map(extension => {
       return ['raw.' + extension, 'export const fail = () => new Error();', 'kamaal-results(no-return-error)'];
     }),
+    ['bare.ts', 'export const result = Reflect.get({}, "key");', 'eslint(no-restricted-globals)'],
+    ['bare.tsx', 'export const result = Reflect.get({}, "key");', 'eslint(no-restricted-globals)'],
+    ['bare.mts', 'export const result = Reflect.get({}, "key");', 'eslint(no-restricted-globals)'],
+    ['bare.cts', 'export const result = Reflect.get({}, "key");', 'eslint(no-restricted-globals)'],
+    ['globalThis.ts', 'export const result = globalThis.Reflect.get({}, "key");', 'eslint(no-restricted-properties)'],
+    ['window.ts', 'export const result = window.Reflect.get({}, "key");', 'eslint(no-restricted-properties)'],
+    ['self.ts', 'export const result = self.Reflect.get({}, "key");', 'eslint(no-restricted-properties)'],
+    ['global.ts', 'export const result = global.Reflect.get({}, "key");', 'eslint(no-restricted-properties)'],
+    [
+      'getOwnPropertyDescriptor.ts',
+      'export const result = Object.getOwnPropertyDescriptor({}, "x", {});',
+      'eslint(no-restricted-properties)',
+    ],
+    [
+      'getOwnPropertyDescriptors.ts',
+      'export const result = Object.getOwnPropertyDescriptors({}, "x", {});',
+      'eslint(no-restricted-properties)',
+    ],
+    [
+      'getOwnPropertyNames.ts',
+      'export const result = Object.getOwnPropertyNames({}, "x", {});',
+      'eslint(no-restricted-properties)',
+    ],
+    [
+      'getOwnPropertySymbols.ts',
+      'export const result = Object.getOwnPropertySymbols({}, "x", {});',
+      'eslint(no-restricted-properties)',
+    ],
+    [
+      'getPrototypeOf.ts',
+      'export const result = Object.getPrototypeOf({}, "x", {});',
+      'eslint(no-restricted-properties)',
+    ],
+    [
+      'setPrototypeOf.ts',
+      'export const result = Object.setPrototypeOf({}, "x", {});',
+      'eslint(no-restricted-properties)',
+    ],
+    [
+      'defineProperty.ts',
+      'export const result = Object.defineProperty({}, "x", {});',
+      'eslint(no-restricted-properties)',
+    ],
+    [
+      'defineProperties.ts',
+      'export const result = Object.defineProperties({}, "x", {});',
+      'eslint(no-restricted-properties)',
+    ],
+    ['unused.ts', '// oxlint-disable-next-line no-restricted-globals\nexport const result = 1;', 'Unused'],
     ['assign.js', 'export const result = Object.assign({}, { value: 1 });', 'eslint(no-restricted-properties)'],
     [
       'middle-spread.ts',
@@ -949,4 +1004,46 @@ test('enables architecture protection independently in a packed consumer', async
   expect(lint.stderr).toBe('');
   expect(lint.status).toBe(1);
   expect(lint.stdout).toContain('kamaal-architecture(no-architecture-disable)');
+});
+
+test('packed overrides append restrictions while retaining inherited rules', async () => {
+  await fs.writeFile(
+    path.join(workspace, 'extended.config.ts'),
+    `
+    import { oxlint, createOxlintRestrictions } from '@kamaal111/kamaal-quality-config';
+    export default { extends: [oxlint], rules: createOxlintRestrictions({
+      properties: [{object: 'Object', property: 'freeze'}],
+      importPaths: [{name: 'lodash'}],
+      importPatterns: [{group: ['legacy/*']}],
+    }) };
+  `,
+  );
+
+  await fs.writeFile(
+    path.join(workspace, 'extended.ts'),
+    `
+    import { join } from 'node:path';
+    import 'lodash';
+    import 'legacy/util';
+    Object.freeze({});
+    Object.assign({}, {});
+    Object.defineProperty({}, 'x', {});
+    window.Reflect.get({}, 'x');
+    Reflect.get({}, 'x');
+    result._unsafeUnwrap();
+    result._unsafeUnwrapErr();
+  `,
+  );
+
+  const lint = childProcess.spawnSync(
+    consumerNode,
+    ['node_modules/oxlint/bin/oxlint', '-c', 'extended.config.ts', '--format', 'json', 'extended.ts'],
+    { cwd: workspace, encoding: 'utf8', timeout: 30_000 },
+  );
+
+  expect(lint.stderr).toBe('');
+  expect(lint.status).toBe(1);
+  expect(lint.stdout.match(/eslint\(no-restricted-imports\)/g)).toHaveLength(3);
+  expect(lint.stdout.match(/eslint\(no-restricted-properties\)/g)).toHaveLength(6);
+  expect(lint.stdout).toContain('eslint(no-restricted-globals)');
 });
