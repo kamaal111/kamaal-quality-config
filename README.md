@@ -292,6 +292,49 @@ integrationTest('returns a number', () => expectTypeOf(answer()).toBeNumber());
 Use a direct wrapper call with an inline callback. Assertions in other tests, nested tests or
 separate functions do not satisfy that callback. File-scope `expect()` calls are rejected.
 
+#### Protecting architecture rules from inline suppressions
+
+The shared config registers `kamaal-architecture/no-architecture-disable` but leaves it off.
+Enable it independently in `.oxlintrc.json` without any other preset:
+
+```json
+{
+  "extends": ["node_modules/@kamaal111/kamaal-quality-config/dist/oxlintrc.json"],
+  "rules": {
+    "kamaal-architecture/no-architecture-disable": [
+      "error",
+      {
+        "protectedNamespaces": ["architecture/"],
+        "protectedRules": ["no-restricted-imports", "no-restricted-properties"]
+      }
+    ]
+  }
+}
+```
+
+Both lists default to empty. Namespace prefixes end in `/`, so `architecture/` matches
+`architecture/imports` but leaves `architecture-extra/imports` alone. Rule IDs match exactly.
+The plugin checks comments for blanket and targeted ESLint and Oxlint disable directives,
+including `-line` and `-next-line`. It reports once per directive and ignores explanations
+after `--`. Protecting a namespace does not install or enable its rules.
+
+For example, remove `// eslint-disable-next-line architecture/imports -- temporary` and
+fix the import. If a legacy adapter needs an exception, put it in reviewed configuration.
+For a project that already registers the architecture plugin, add this entry to `overrides`:
+
+```json
+{
+  "files": ["src/legacy/adapter.ts"],
+  "rules": { "architecture/imports": "off" }
+}
+```
+
+**Oxlint limitation.** Oxlint can suppress this rule's own diagnostic. In CLI tests,
+`/* oxlint-disable */` and `// eslint-disable-line` hide the report at the comment,
+as does explicitly disabling the guard alongside a protected rule. A blanket
+`disable-next-line` leaves the directive's own line visible. Review blanket disables
+and changes to the guard itself during code review.
+
 ### oxfmt
 
 The package also ships a shared [oxfmt](https://oxc.rs) style config at the `./oxfmt` subpath. Unlike

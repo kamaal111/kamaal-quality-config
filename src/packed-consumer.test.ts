@@ -136,6 +136,15 @@ test('packed exports and generated configuration load in the consumer runtime', 
     }),
   );
   expect(result.generatedConfig).toEqual(result.config);
+
+  for (const config of [result.config, result.generatedConfig]) {
+    expect(config.jsPlugins).toContainEqual({
+      name: 'kamaal-architecture',
+      specifier: '@kamaal111/kamaal-quality-config/plugins/no-architecture-disable',
+    });
+    expect(config.rules).not.toHaveProperty('kamaal-architecture/no-architecture-disable');
+  }
+
   expect(result.config.rules).toMatchObject({
     'kamaal-parameters/no-default-parameters': 'error',
     'typescript/parameter-properties': 'error',
@@ -878,3 +887,35 @@ await waitFor(()=>expect(save).toHaveBeenCalled());`;
     }
   }
 }, 30000);
+
+test('enables architecture protection independently in a packed consumer', async () => {
+  await fs.writeFile(
+    path.join(workspace, 'architecture.json'),
+    JSON.stringify({
+      extends: [`node_modules/${packageJSON.name}/dist/oxlintrc.json`],
+      rules: {
+        'kamaal-architecture/no-architecture-disable': [
+          'error',
+          {
+            protectedNamespaces: ['architecture/'],
+            protectedRules: ['no-restricted-imports', 'no-restricted-properties'],
+          },
+        ],
+      },
+    }),
+  );
+  await fs.writeFile(
+    path.join(workspace, 'architecture.js'),
+    '// eslint-disable-next-line architecture/imports -- temporary\nexport const answer = 42;\n',
+  );
+
+  const lint = childProcess.spawnSync(
+    consumerNode,
+    ['node_modules/oxlint/bin/oxlint', '-c', 'architecture.json', '--format', 'json', 'architecture.js'],
+    { cwd: workspace, encoding: 'utf8', timeout: 30000 },
+  );
+
+  expect(lint.stderr).toBe('');
+  expect(lint.status).toBe(1);
+  expect(lint.stdout).toContain('kamaal-architecture(no-architecture-disable)');
+});
