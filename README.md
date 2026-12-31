@@ -221,6 +221,44 @@ export { load } from './load';
 export { default } from './namespace';
 ```
 
+#### Vitest globals (opt-in)
+
+Enable `test.globals: true` in your Vitest configuration and add `"vitest/globals"` to your test
+tsconfig's `compilerOptions.types`, preserving existing entries. Then compose the preset in
+`oxlint.config.ts`:
+
+```ts
+import base from '@kamaal111/kamaal-quality-config/oxlint';
+import vitestGlobals from '@kamaal111/kamaal-quality-config/oxlint/vitest-globals';
+
+export default { extends: [base, vitestGlobals] };
+```
+
+For custom test functions, replace the default preset import with the named factory:
+
+```ts
+import { createVitestGlobalsConfig } from '@kamaal111/kamaal-quality-config/oxlint/vitest-globals';
+
+const vitestGlobals = createVitestGlobalsConfig({ additionalTestBlockFunctions: ['integrationTest'] });
+```
+
+The wrapper list defaults to empty. Only `**/*.test.*` and `**/*.spec.*` receive the extra checks.
+Keep your existing Testing Library and Node import restrictions in place. The preset leaves
+`no-restricted-imports` untouched.
+
+Remove named imports of Vitest globals such as `import { expect, it } from 'vitest'`. Keep unrelated
+types such as `import type { Mock } from 'vitest'`. Replace imports of `assert`, `assert/strict`
+and their `node:` equivalents with global assertions. For example, migrate
+`assert.equal(actual, 42)` to `expect(actual).toBe(42)` inside the test.
+
+```ts
+integrationTest('returns the answer', () => expect(answer()).toBe(42));
+integrationTest('returns a number', () => expectTypeOf(answer()).toBeNumber());
+```
+
+Use a direct wrapper call with an inline callback. Assertions in other tests, nested tests or
+separate functions do not satisfy that callback. File-scope `expect()` calls are rejected.
+
 ### oxfmt
 
 The package also ships a shared [oxfmt](https://oxc.rs) style config at the `./oxfmt` subpath. Unlike

@@ -64,6 +64,14 @@
     "./stylelint": {
       "types": "./dist/stylelint.d.ts",
       "default": "./dist/stylelint.js"
+    },
+    "./oxlint/vitest-globals": {
+      "types": "./dist/oxlint/vitest-globals.d.ts",
+      "default": "./dist/oxlint/vitest-globals.js"
+    },
+    "./plugins/vitest-globals": {
+      "types": "./dist/plugins/vitest-globals.d.ts",
+      "default": "./dist/plugins/vitest-globals.js"
     }
   },
   "publishConfig": {
