@@ -62,3 +62,10 @@ test('Swift format exports and generated JSON preserve the shared style', async 
   expect(generated.lineLength).toBe(120);
   expect(generated.rules.NeverForceUnwrap).toBe(true);
 });
+
+test('Vitest globals are opt-in and default to no wrappers', async () => {
+  const preset = await import('@kamaal111/kamaal-quality-config/oxlint/vitest-globals');
+  expect(preset.default).toEqual(preset.createVitestGlobalsConfig({ additionalTestBlockFunctions: [] }));
+  const base = await import('@kamaal111/kamaal-quality-config/oxlint');
+  expect(JSON.stringify(base.default)).not.toContain('kamaal-vitest');
+});

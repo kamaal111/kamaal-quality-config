@@ -702,3 +702,73 @@ test.each([false, true])(
   },
   120_000,
 );
+
+test.each(['integrationTest', 'apiTest'])(
+  'packed Vitest preset checks %s callbacks independently',
+  async name => {
+    const config = name + '.config.ts';
+    await fs.writeFile(
+      path.join(workspace, config),
+      `
+ import base from '@kamaal111/kamaal-quality-config/oxlint';
+ import {createVitestGlobalsConfig} from '@kamaal111/kamaal-quality-config/oxlint/vitest-globals';
+ export default {extends:[base,createVitestGlobalsConfig({additionalTestBlockFunctions:['${name}']})],
+ rules:{'no-restricted-imports':['error',{...base.rules['no-restricted-imports'][1],paths:['@testing-library/react']}]}};`,
+    );
+
+    async function codes(file: string, source: string, configuration?: string) {
+      await fs.writeFile(path.join(workspace, file), source);
+
+      const result = childProcess.spawnSync(
+        consumerNode,
+        ['node_modules/oxlint/bin/oxlint', '-c', configuration ?? config, '--format', 'json', file],
+        { cwd: workspace, encoding: 'utf8' },
+      );
+
+      expect(result.stderr).toBe('');
+
+      return JSON.parse(result.stdout)
+        .diagnostics.map((item: { code: string }) => item.code)
+        .filter((code: string) => /^(kamaal-vitest|vitest|eslint\(no-restricted-imports)/.test(code))
+        .sort();
+    }
+
+    const valid = `${name}('ok',()=>expect(1).toBe(1)); ${name}('types',()=>expectTypeOf(1).toBeNumber()); it('ok',()=>expect(1).toBe(1)); test('types',()=>expectTypeOf(1).toBeNumber());`;
+    expect(await codes('valid.spec.ts', valid)).toEqual([]);
+    expect(
+      await codes(
+        'invalid.test.ts',
+        valid +
+          `
+ ${name}('empty',()=>{});
+ ${name}('outer',()=>{test('inner',()=>expect(1).toBe(1));});
+ ${name}('helper',()=>{function helper(){expect(1).toBe(1);} return helper;});
+ expect(1).toBe(1);
+ it('empty',()=>{});test('empty',()=>{});
+ `,
+      ),
+    ).toEqual([
+      'kamaal-vitest(wrapper-expect)',
+      'kamaal-vitest(wrapper-expect)',
+      'kamaal-vitest(wrapper-expect)',
+      'vitest(expect-expect)',
+      'vitest(expect-expect)',
+      'vitest(no-standalone-expect)',
+    ]);
+    expect(
+      await codes(
+        'imports.spec.ts',
+        "import { vi } from 'vitest'; import { join } from 'node:path'; import '@testing-library/react'; export { vi, join };",
+      ),
+    ).toEqual(['eslint(no-restricted-imports)', 'eslint(no-restricted-imports)', 'kamaal-vitest(global-imports)']);
+    const production = `import {vi} from 'vitest'; export {vi}; ${name}('empty',()=>{}); expect(1).toBe(1);`;
+
+    const actual = await codes('production.ts', production);
+
+    for (const base of ['oxlint.config.ts', '.oxlintrc.json']) {
+      expect(actual).toEqual(await codes('production.ts', production, base));
+      expect(await codes('baseline.test.ts', "import {vi} from 'vitest'; export {vi};", base)).toEqual([]);
+    }
+  },
+  30000,
+);
