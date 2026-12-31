@@ -1,3 +1,5 @@
 import plugin from '@kamaal111/oxlint-plugin-anti-slop';
 
-export default plugin;
+const adapter: typeof plugin = { ...plugin };
+
+export default adapter;

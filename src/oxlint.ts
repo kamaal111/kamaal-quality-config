@@ -2,6 +2,7 @@ import antiSlopPlugin from '@kamaal111/oxlint-plugin-anti-slop';
 import { defineConfig } from 'oxlint';
 
 import consistentInlineTypeImportsPlugin from './plugins/consistent-inline-type-imports.ts';
+import exportsPlugin from './plugins/exports.ts';
 import noDefaultParametersPlugin from './plugins/no-default-parameters.ts';
 import noEmptyFirstTernaryPlugin from './plugins/no-empty-first-ternary.ts';
 import noIifePlugin from './plugins/no-iife.ts';
@@ -48,6 +49,7 @@ export default defineConfig({
   plugins: ['typescript', 'unicorn', 'oxc', 'vitest'],
   jsPlugins: [
     { name: noReturnErrorPlugin.meta.name, specifier: '@kamaal111/kamaal-quality-config/plugins/no-return-error' },
+    { name: exportsPlugin.meta.name, specifier: '@kamaal111/kamaal-quality-config/plugins/exports' },
     {
       name: oneExportedClassPlugin.meta.name,
       specifier: '@kamaal111/kamaal-quality-config/plugins/one-exported-class',
@@ -114,6 +116,7 @@ export default defineConfig({
     ...noMiddleSpreadRules,
     ...pluginRules(noDefaultParametersPlugin.meta.name, Object.keys(noDefaultParametersPlugin.rules)),
     ...noIifeRules,
+    ...pluginRules(exportsPlugin.meta.name, Object.keys(exportsPlugin.rules)),
     '@stylistic/lines-between-class-members': [
       'error',
       {

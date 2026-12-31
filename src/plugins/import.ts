@@ -1,3 +1,5 @@
 import plugin from 'eslint-plugin-import';
 
-export default plugin;
+const adapter: typeof plugin = { ...plugin };
+
+export default adapter;

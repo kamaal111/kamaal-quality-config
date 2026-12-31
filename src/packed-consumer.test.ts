@@ -111,6 +111,11 @@ test('packed exports and generated configuration load in the consumer runtime', 
 
   const result = JSON.parse(consumer.stdout);
 
+  for (const config of [result.config, result.generatedConfig]) {
+    expect(config.rules['kamaal-exports/no-external-reexports']).toBe('error');
+    expect(config.rules['kamaal-exports/no-mixed-reexports']).toBe('error');
+  }
+
   expect(result.exportIdentities).toEqual([true, true, true, true]);
   expect(result.pluginNames).toEqual([
     'kamaal-imports',
@@ -196,6 +201,8 @@ describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration',
   });
 
   test.each([
+    ['external.js', "export * from 'node:fs'", 'kamaal-exports(no-external-reexports)'],
+    ['mixed.js', "export * from './clean.js'; export const version=1", 'kamaal-exports(no-mixed-reexports)'],
     ['iife.js', 'export const answer = (() => 42)();', 'kamaal-functions(no-iife)'],
     ['arrows.js', 'export const answer = () =>\n  42;', 'kamaal-arrows(require-multiline-arrow-braces)'],
     ['ternary.js', 'export const result = loading ? [] : items;', 'kamaal-ternary(no-empty-first-ternary)'],

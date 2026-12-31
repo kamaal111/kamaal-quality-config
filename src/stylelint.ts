@@ -13,7 +13,9 @@ function astroSyntax() {
   }
 }
 
-export function createStylelintConfig({ tokenFiles = [], astro = false }: Options = {}) {
+export function createStylelintConfig(options?: Options) {
+  const { tokenFiles = [], astro = false } = options ?? {};
+
   const overrides: { files: string[]; rules?: Record<string, null>; customSyntax?: string }[] = [];
 
   if (tokenFiles.length > 0) {

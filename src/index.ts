@@ -1,8 +1,9 @@
-import oxfmt from './oxfmt.ts';
-import oxlint from './oxlint.ts';
-import stylelint from './stylelint.ts';
-import swiftFormat from './swift-format.ts';
+export { default } from './namespace.ts';
 
-export { oxfmt, oxlint, stylelint, swiftFormat };
+export { default as oxfmt } from './oxfmt.ts';
 
-export default { oxfmt, oxlint, stylelint, swiftFormat };
+export { default as oxlint } from './oxlint.ts';
+
+export { default as stylelint } from './stylelint.ts';
+
+export { default as swiftFormat } from './swift-format.ts';
