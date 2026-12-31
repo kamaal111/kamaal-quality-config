@@ -139,6 +139,32 @@ export default defineConfig({
 Both forms carry the same rules — `dist/oxlintrc.json` is generated from the oxlint config at build
 time.
 
+#### Returning errors safely
+
+`kamaal-results/no-return-error` is enabled by default for `.ts`, `.tsx`, `.mts` and `.cts`.
+It checks explicit returns, expression arrows, conditional branches and declared return types
+including unions and `Promise`. It uses local bindings, aliases, subclasses and names ending in
+`Error` or `Exception`. It cannot infer types across modules. No result library is required.
+
+Replace `return new TypeError('bad')` with `throw new TypeError('bad')` when failure should throw.
+For result-based APIs, change `Promise<User | Error>` to `Promise<Result<User, Error>>` and
+return `err(error)` on failure. Returning `errAsync(error)` and objects with an `error` field
+is also allowed. Inline error mappers may return errors in the first argument of `.mapErr`
+and the second argument of `.fromPromise`, `.fromThrowable` or `.fromAsyncThrowable`.
+
+The default `no-restricted-properties` rule also rejects `_unsafeUnwrap()` and `_unsafeUnwrapErr()`
+on any receiver. Check the result before reading its fields.
+
+```ts
+if (result.isOk()) {
+  use(result.value);
+}
+
+if (result.isErr()) {
+  report(result.error);
+}
+```
+
 ### oxfmt
 
 The package also ships a shared [oxfmt](https://oxc.rs) style config at the `./oxfmt` subpath. Unlike

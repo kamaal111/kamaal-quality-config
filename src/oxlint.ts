@@ -6,6 +6,7 @@ import noEmptyFirstTernaryPlugin from './plugins/no-empty-first-ternary.ts';
 import noIifePlugin from './plugins/no-iife.ts';
 import noMiddleSpreadPlugin from './plugins/no-middle-spread.ts';
 import noNestedTryPlugin from './plugins/no-nested-try.ts';
+import noReturnErrorPlugin from './plugins/no-return-error.ts';
 import preferWhileTruePlugin from './plugins/prefer-while-true.ts';
 import requireMultilineArrowBracesPlugin from './plugins/require-multiline-arrow-braces.ts';
 import zodPlugin from './plugins/zod.ts';
@@ -44,6 +45,7 @@ const requireMultilineArrowBracesRules = pluginRules(
 export default defineConfig({
   plugins: ['typescript', 'unicorn', 'oxc', 'vitest'],
   jsPlugins: [
+    { name: noReturnErrorPlugin.meta.name, specifier: '@kamaal111/kamaal-quality-config/plugins/no-return-error' },
     {
       name: noIifePlugin.meta.name,
       specifier: '@kamaal111/kamaal-quality-config/plugins/no-iife',
@@ -82,6 +84,12 @@ export default defineConfig({
   ],
   options: { typeAware: true },
   categories: { correctness: 'error' },
+  overrides: [
+    {
+      files: ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'],
+      rules: pluginRules(noReturnErrorPlugin.meta.name, Object.keys(noReturnErrorPlugin.rules)),
+    },
+  ],
   rules: {
     ...antiSlopRules,
     ...noNestedTryRules,
@@ -115,6 +123,8 @@ export default defineConfig({
     ],
     'no-restricted-properties': [
       'error',
+      { property: '_unsafeUnwrap', message: 'Check isOk() before accessing value.' },
+      { property: '_unsafeUnwrapErr', message: 'Check isErr() before accessing error.' },
       {
         object: 'Object',
         property: 'assign',

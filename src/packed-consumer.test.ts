@@ -117,6 +117,9 @@ test('packed exports and generated configuration load in the consumer runtime', 
     'kamaal-functions',
   ]);
   expect(result.style).toEqual({ printWidth: 120, arrowParens: 'avoid', singleQuote: true });
+  expect(result.config.overrides).toContainEqual(
+    expect.objectContaining({ rules: expect.objectContaining({ 'kamaal-results/no-return-error': 'error' }) }),
+  );
   expect(result.generatedConfig).toEqual(result.config);
   expect(result.swiftExportIdentities).toEqual([true, true]);
   expect(result.swiftJSON).toEqual(result.swiftConfig);
@@ -126,6 +129,14 @@ test('packed exports and generated configuration load in the consumer runtime', 
 });
 
 describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration', configuration => {
+  function lintJson(filename: string) {
+    return childProcess.spawnSync(
+      consumerNode,
+      ['node_modules/oxlint/bin/oxlint', '-c', configuration, '--format', 'json', filename],
+      { cwd: workspace, encoding: 'utf8', timeout: 30_000 },
+    );
+  }
+
   test('loads plugins without direct consumer plugin dependencies', () => {
     const lint = childProcess.spawnSync(
       consumerNode,
@@ -140,6 +151,8 @@ describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration',
   });
 
   test.each([
+    ['raw.js', 'export const fail = () => new Error();'],
+    ['safe.ts', 'export const fail = (error: Error) => err(error);'],
     ['named-function.js', 'function answer() {\n  return 42;\n}\n\nexport const result = answer();\n'],
     ['concise-arrow.js', 'export const answer = () => 42;'],
     ['object-arrow.js', 'export const user = () => ({\n  name: "Kamaal",\n});'],
@@ -181,6 +194,9 @@ describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration',
     ['loop.js', 'export function work() { for (;;) { break; } }', 'kamaal-loops(prefer-while-true)'],
     ['nested-try.js', 'try { try { load(); } catch {} } catch {}', 'kamaal-errors(no-nested-try)'],
     ['nested-finally.ts', 'try { load(); } finally { try { cleanup(); } finally {} }', 'kamaal-errors(no-nested-try)'],
+    ...['ts', 'tsx', 'mts', 'cts'].map(extension => {
+      return ['raw.' + extension, 'export const fail = () => new Error();', 'kamaal-results(no-return-error)'];
+    }),
     ['assign.js', 'export const result = Object.assign({}, { value: 1 });', 'eslint(no-restricted-properties)'],
     [
       'middle-spread.ts',
@@ -190,16 +206,26 @@ describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration',
   ])('rejects %s', async (filename, source, diagnostic) => {
     await fs.writeFile(path.join(workspace, filename), source);
 
-    const lint = childProcess.spawnSync(
-      consumerNode,
-      ['node_modules/oxlint/bin/oxlint', '-c', configuration, '--format', 'json', filename],
-      { cwd: workspace, encoding: 'utf8', timeout: 30_000 },
-    );
+    const lint = lintJson(filename);
 
     expect(lint.error).toBeUndefined();
     expect(lint.stderr).toBe('');
     expect(lint.status).toBe(1);
     expect(lint.stdout).toContain(diagnostic);
+  });
+
+  test('preserves all three property restrictions together', async () => {
+    const filename = 'properties.ts';
+    const source = 'Object.assign({}, data); result._unsafeUnwrap(); other._unsafeUnwrapErr();';
+
+    await fs.writeFile(path.join(workspace, filename), source);
+
+    const lint = lintJson(filename);
+
+    expect(lint.status).toBe(1);
+    expect(lint.stdout.split('eslint(no-restricted-properties)')).toHaveLength(4);
+    expect(lint.stdout).toContain('Check isOk()');
+    expect(lint.stdout).toContain('Check isErr()');
   });
 
   test('accepts independent error handling scopes', async () => {
@@ -216,11 +242,7 @@ try {
 `,
     );
 
-    const lint = childProcess.spawnSync(
-      consumerNode,
-      ['node_modules/oxlint/bin/oxlint', '-c', configuration, '--format', 'json', filename],
-      { cwd: workspace, encoding: 'utf8', timeout: 30_000 },
-    );
+    const lint = lintJson(filename);
 
     expect(lint.error).toBeUndefined();
     expect(lint.stderr).toBe('');
@@ -249,15 +271,7 @@ try {
       'export function work() { while (true) { break; } }\n',
     );
 
-    const lint = childProcess.spawnSync(
-      consumerNode,
-      ['node_modules/oxlint/bin/oxlint', '-c', configuration, '--format', 'json', filename],
-      {
-        cwd: workspace,
-        encoding: 'utf8',
-        timeout: 30_000,
-      },
-    );
+    const lint = lintJson(filename);
 
     expect(lint.error).toBeUndefined();
     expect(lint.stderr).toBe('');
