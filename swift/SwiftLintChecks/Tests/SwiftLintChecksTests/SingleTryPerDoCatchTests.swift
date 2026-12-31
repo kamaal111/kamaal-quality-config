@@ -237,12 +237,8 @@ struct SingleTryPerDoCatchTests {
         """,
     ])
     func `Checks handlers inside separate execution scopes`(source: String) {
-        #expect(SwiftLint.diagnostics(source: source, path: "Example.swift").count == 1)
-        #expect(
-            SwiftLint.diagnostics(source: source, path: "Example.swift").first?.hasSuffix(
-                "[single_try_per_do_catch]"
-            ) == true
-        )
+        let diagnostics = SwiftLint.diagnostics(source: source, path: "Example.swift")
+        #expect(diagnostics.filter { $0.hasSuffix("[single_try_per_do_catch]") }.count == 1)
     }
 
     @Test

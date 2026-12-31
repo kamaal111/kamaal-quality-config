@@ -478,12 +478,15 @@ describe.skipIf(process.env.SWIFT_LINT_TEST !== '1')('packed Swift lint CLI', ()
     expect(await fs.readFile(file, 'utf8')).toBe(failingSource);
     expect(result.status).toBe(1);
     expect(result.stdout.trim().split('\n')).toEqual([
+      expect.stringMatching(/Rules\.swift:1:1: error: .*\[top_level_declaration\]$/),
       expect.stringMatching(/Rules\.swift:1:12: error: .*\[test_name_backticks\]$/),
       expect.stringMatching(/Rules\.swift:1:29: error: .*\[no_default_arguments\]$/),
       expect.stringMatching(/Rules\.swift:3:12: error: .*\[collection_layout\]$/),
     ]);
 
-    const passingSource = '@Test func `loads`(limit: Int) {\n    let values = [\n        1,\n        2\n    ]\n}\n';
+    const passingSource =
+      'struct Tests {\n@Test func `loads`(limit: Int) {\n    let values = [\n        1,\n        2\n    ]\n}\n}\n';
+
     await fs.writeFile(file, passingSource);
     const fixed = lint(directory, []);
     expect(await fs.readFile(file, 'utf8')).toBe(passingSource);
@@ -557,6 +560,21 @@ describe.skipIf(process.env.SWIFT_LINT_TEST !== '1')('packed Swift lint CLI', ()
   }, 60_000);
 
   test.each([
+    {
+      name: 'member order',
+      source: 'struct Example {\n    func read() {}\n\n    let value = 1\n}\n',
+      diagnostic: '4:5: error: Place stored properties before methods. [member_order]',
+    },
+    {
+      name: 'free function',
+      source: 'func refresh() {}',
+      diagnostic: 'Move this function into an owning type. [top_level_declaration]',
+    },
+    {
+      name: 'public alias',
+      source: 'public typealias ID = Int',
+      diagnostic: 'Use the original type directly instead of exposing a top-level type alias. [top_level_declaration]',
+    },
     { name: 'member spacing', source: invalid, diagnostic: '[member_spacing]' },
     {
       name: 'repeated switch assignment',
@@ -643,6 +661,10 @@ describe.skipIf(process.env.SWIFT_LINT_TEST !== '1')('packed Swift lint CLI', ()
   }, 60_000);
 
   test.each([
+    {
+      name: 'internal alias and ordered methods',
+      source: 'typealias ID = Int\nstruct Example {\n    func read() {}\n\n    private func reset() {}\n}',
+    },
     {
       name: 'independently handled operations',
       source: `do { try load() } catch { reportLoad(error); return }

@@ -26,7 +26,13 @@ final class MultilineChainSpacingVisitor: SyntaxVisitor {
             let dotPosition = member.period.positionAfterSkippingLeadingTrivia
             let dotLine = converter.location(for: dotPosition).line
             if previousLine == dotLine {
-                violations.append(LintViolation(position: dotPosition, rule: .multilineChainSpacing))
+                violations.append(
+                    LintViolation(
+                        position: dotPosition,
+                        rule: .multilineChainSpacing,
+                        message: "Place each chained call on its own line in a multiline expression."
+                    )
+                )
             }
             call = previous
         }

@@ -38,7 +38,13 @@ final class CollectionLayoutVisitor: SyntaxVisitor {
         for (previous, current) in zip(elements, elements.dropFirst()) {
             let start = current.positionAfterSkippingLeadingTrivia
             if line(previous[keyPath: value].endPositionBeforeTrailingTrivia) == line(start) {
-                violations.append(LintViolation(position: start, rule: .collectionLayout))
+                violations.append(
+                    LintViolation(
+                        position: start,
+                        rule: .collectionLayout,
+                        message: "Place each element of a multiline collection on its own line."
+                    )
+                )
             }
         }
     }

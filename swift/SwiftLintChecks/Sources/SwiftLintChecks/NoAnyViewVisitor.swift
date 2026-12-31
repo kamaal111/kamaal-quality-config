@@ -20,6 +20,12 @@ final class NoAnyViewVisitor: SyntaxVisitor {
 
     private func check(_ name: TokenSyntax) {
         guard name.text == "AnyView" || name.text == "`AnyView`" else { return }
-        violations.append(LintViolation(position: name.positionAfterSkippingLeadingTrivia, rule: .noAnyView))
+        violations.append(
+            LintViolation(
+                position: name.positionAfterSkippingLeadingTrivia,
+                rule: .noAnyView,
+                message: "Use generics, some View, or @ViewBuilder instead of AnyView."
+            )
+        )
     }
 }

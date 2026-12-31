@@ -17,6 +17,7 @@ struct NoDefaultArgumentsTests {
         let expected = locations.map {
             "Example.swift:\($0): error: Remove the default argument. [no_default_arguments]"
         }
-        #expect(SwiftLint.diagnostics(source: source, path: "Example.swift") == expected)
+        let diagnostics = SwiftLint.diagnostics(source: source, path: "Example.swift")
+        #expect(diagnostics.filter { $0.hasSuffix("[no_default_arguments]") } == expected)
     }
 }

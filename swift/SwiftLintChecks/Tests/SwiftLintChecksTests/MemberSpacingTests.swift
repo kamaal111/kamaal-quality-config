@@ -68,7 +68,7 @@ struct MemberSpacingTests {
         "struct Example { let first = 1; let second = 2 }",
     ])
     func `Accepts separated methods and grouped properties`(source: String) {
-        #expect(SwiftLint.diagnostics(source: source, path: "Example.swift").isEmpty)
+        #expect(SwiftLint.diagnostics(source: source, path: "Example.swift").allSatisfy { !$0.hasSuffix("[member_spacing]") })
     }
 
     @Test(arguments: [
@@ -135,7 +135,7 @@ struct MemberSpacingTests {
         """,
     ])
     func `Rejects missing member separation`(source: String) {
-        #expect(SwiftLint.diagnostics(source: source, path: "Example.swift").count == 1)
+        #expect(SwiftLint.diagnostics(source: source, path: "Example.swift").filter { $0.hasSuffix("[member_spacing]") }.count == 1)
     }
 
     @Test

@@ -14,6 +14,7 @@ struct TestNameBackticksTests {
         let expected = locations.map {
             "Example.swift:\($0): error: Enclose Swift Testing function names in backticks. [test_name_backticks]"
         }
-        #expect(SwiftLint.diagnostics(source: source, path: "Example.swift") == expected)
+        let diagnostics = SwiftLint.diagnostics(source: source, path: "Example.swift")
+        #expect(diagnostics.filter { $0.hasSuffix("[test_name_backticks]") } == expected)
     }
 }

@@ -10,7 +10,11 @@ final class TestNameBackticksVisitor: SyntaxVisitor {
             })
         else { return .visitChildren }
         violations.append(
-            LintViolation(position: node.name.positionAfterSkippingLeadingTrivia, rule: .testNameBackticks)
+            LintViolation(
+                position: node.name.positionAfterSkippingLeadingTrivia,
+                rule: .testNameBackticks,
+                message: "Enclose Swift Testing function names in backticks."
+            )
         )
         return .visitChildren
     }

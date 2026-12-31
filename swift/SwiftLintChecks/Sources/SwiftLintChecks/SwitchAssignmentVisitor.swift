@@ -13,7 +13,8 @@ final class SwitchAssignmentVisitor: SyntaxVisitor {
         violations.append(
             LintViolation(
                 position: node.switchKeyword.positionAfterSkippingLeadingTrivia,
-                rule: .preferSwitchExpression
+                rule: .preferSwitchExpression,
+                message: "Assign the result of the switch expression once."
             )
         )
         return .visitChildren
