@@ -28,7 +28,7 @@ export default {
     'no-return-error': {
       meta: { type: 'problem' },
       create(context: Context) {
-        function raw(node: Node | null | undefined, seen: Set<Node>, constructor = false): boolean {
+        function raw(node: Node | null | undefined, seen: Set<Node>, constructor: boolean): boolean {
           if (!node || seen.has(node)) {
             return false;
           }
@@ -37,12 +37,12 @@ export default {
 
           switch (node.type) {
             case 'TSTypeAnnotation':
-              return raw(node.typeAnnotation, seen);
+              return raw(node.typeAnnotation, seen, false);
             case 'TSUnionType':
-              return node.types.some(type => raw(type, seen));
+              return node.types.some(type => raw(type, seen, false));
             case 'TSTypeReference':
               if (node.typeName.type === 'Identifier' && node.typeName.name === 'Promise') {
-                return raw(node.typeArguments?.params[0], seen);
+                return raw(node.typeArguments?.params[0], seen, false);
               }
 
               return raw(node.typeName, seen, true);
@@ -70,7 +70,7 @@ export default {
               return constructor && !node.computed && suffix.test(node.property.name);
             case 'TSAsExpression':
             case 'TSTypeAssertion':
-              return raw(node.typeAnnotation, seen) || raw(node.expression, seen, constructor);
+              return raw(node.typeAnnotation, seen, false) || raw(node.expression, seen, constructor);
             case 'TSNonNullExpression':
             case 'AwaitExpression':
               return raw(node.type === 'AwaitExpression' ? node.argument : node.expression, seen, constructor);
@@ -92,10 +92,12 @@ export default {
               }
 
               if (declaration.type === 'VariableDeclarator' && declaration.id.type === 'Identifier') {
-                return raw(declaration.id.typeAnnotation, seen) || raw(declaration.init, seen, constructor);
+                return raw(declaration.id.typeAnnotation, seen, false) || raw(declaration.init, seen, constructor);
               }
 
-              return def.type === 'Parameter' && 'typeAnnotation' in def.name && raw(def.name.typeAnnotation, seen);
+              return (
+                def.type === 'Parameter' && 'typeAnnotation' in def.name && raw(def.name.typeAnnotation, seen, false)
+              );
             }
 
             default:
@@ -104,7 +106,7 @@ export default {
         }
 
         function check(node: Node | null | undefined) {
-          if (node && raw(node, new Set())) {
+          if (node && raw(node, new Set(), false)) {
             context.report({ node, message: 'Wrap returned errors with err() or errAsync(), or throw the error.' });
           }
         }

@@ -30,6 +30,7 @@ interface LintWithConfigInput {
 
 interface LintWithRuleResult {
   isReported: boolean;
+  diagnosticCount: number;
   reportOutput: string;
   fixedSource: string;
 }
@@ -60,13 +61,13 @@ export async function lintWithConfig({
   config,
   ruleId,
   source,
-  filename = 'fixture.ts',
+  filename,
 }: LintWithConfigInput): Promise<LintWithRuleResult> {
   const workspace = await fs.mkdtemp(path.join(os.tmpdir(), 'oxlint-rule-test-'));
 
   try {
     const configPath = path.join(workspace, '.oxlintrc.json');
-    const fixturePath = path.join(workspace, filename);
+    const fixturePath = path.join(workspace, filename ?? 'fixture.ts');
 
     await fs.writeFile(configPath, JSON.stringify(config));
     await fs.writeFile(fixturePath, source);
@@ -80,12 +81,12 @@ export async function lintWithConfig({
     }
 
     const diagnosticCode = ruleDiagnosticCode(ruleId);
-    const isReported = reportRun.stdout.includes(diagnosticCode);
+    const diagnosticCount = reportRun.stdout.split(diagnosticCode).length - 1;
 
     childProcess.spawnSync(OXLINT_BIN, ['-c', configPath, '--fix', fixturePath], { encoding: 'utf8' });
     const fixedSource = await fs.readFile(fixturePath, 'utf8');
 
-    return { isReported, reportOutput: reportRun.stdout, fixedSource };
+    return { isReported: diagnosticCount > 0, diagnosticCount, reportOutput: reportRun.stdout, fixedSource };
   } finally {
     await fs.rm(workspace, { recursive: true, force: true });
   }

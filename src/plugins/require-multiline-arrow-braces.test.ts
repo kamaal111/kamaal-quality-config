@@ -2,7 +2,7 @@ import { lintWithRule } from './test-utils/lint-with-rule.ts';
 
 const RULE_ID = 'kamaal-arrows/require-multiline-arrow-braces';
 
-function lint(source: string, filename = 'fixture.ts') {
+function lint(source: string, filename?: string) {
   return lintWithRule({ plugin: 'require-multiline-arrow-braces.ts', ruleId: RULE_ID, source, filename });
 }
 

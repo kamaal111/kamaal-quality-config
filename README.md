@@ -165,6 +165,32 @@ if (result.isErr()) {
 }
 ```
 
+#### Explicit arguments and exported classes
+
+The base config reports three new errors. These checks do not rewrite public signatures.
+
+- `kamaal-parameters/no-default-parameters` rejects defaults in functions, arrows, methods and
+  constructors, including nested array and object parameters. Change `function load(limit = 10)`
+  to `function load(limit: number)` and pass `load(10)` at call sites. Optional typed parameters,
+  rest arguments and destructuring defaults inside the function body remain valid.
+- `typescript/parameter-properties` requires explicit fields. Replace
+  `constructor(private id: string) {}` with a field and assignment as shown below.
+- `kamaal-classes/one-exported-class` allows one locally declared exported class per
+  `.ts`, `.tsx`, `.mts` or `.cts` file. If a file exports both `User` and a default
+  `UserRepository`, move the repository class to its own file and re-export it with
+  `export { default } from './user-repository';`. Private helpers, multiple aliases of one
+  class and re-exports from other modules are allowed.
+
+```ts
+export class User {
+  private id: string;
+
+  constructor(id: string) {
+    this.id = id;
+  }
+}
+```
+
 ### oxfmt
 
 The package also ships a shared [oxfmt](https://oxc.rs) style config at the `./oxfmt` subpath. Unlike
