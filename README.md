@@ -327,8 +327,16 @@ Without paths, the command checks the current directory recursively. Explicit fi
 paths are relative to your working directory. Recursive scanning skips hidden paths (including
 `.build`), `node_modules`, symlinks, and non-Swift files. Use `--` before paths starting with a dash.
 
-All seven checks run whenever you invoke `kqc swift-lint`:
+All ten checks run whenever you invoke `kqc swift-lint`:
 
+- `no_default_arguments`: remove defaults from functions, methods, initializers, subscripts and enum
+  associated values. When migrating from `func load(limit: Int = 10)`, use `func load(limit: Int)`
+  and pass `load(limit: 10)` at call sites that relied on the default.
+- `test_name_backticks`: wrap Swift Testing function names in backticks. Change `@Test func loads() {}`
+  to ``@Test func `loads`() {}``. This also applies to `@Testing.Test` and tests with display names.
+- `collection_layout`: in multiline array and dictionary literals, start each subsequent element
+  on a new line. Split adjacent entries such as `1, 2` across lines or keep the entire literal
+  on one line as `[1, 2]`. Brackets may share lines with elements.
 - `member_spacing`: separate methods and initializers from adjacent members with a blank line.
 - `multiline_chain_spacing`: put each chained call on its own line in multiline expressions.
 - `view_body_declarations`: move local `let` and `var` declarations out of SwiftUI
