@@ -17,6 +17,9 @@ test('package exports stay in sync', async () => {
 
   const oxlintrc = JSON.parse(await fs.readFile('dist/oxlintrc.json', 'utf8'));
 
+  const architecture = await import('@kamaal111/kamaal-quality-config/plugins/no-architecture-disable');
+  expect(architecture.default.meta.name).toBe('kamaal-architecture');
+  expect(Object.keys(architecture.default.rules)).toEqual(['no-architecture-disable']);
   const zodPlugin = await import('@kamaal111/kamaal-quality-config/plugins/zod');
 
   const errorsPlugin = await import('@kamaal111/kamaal-quality-config/plugins/no-nested-try');

@@ -47,6 +47,7 @@
     "./plugins/no-default-parameters": "./dist/plugins/no-default-parameters.js",
     "./plugins/one-exported-class": "./dist/plugins/one-exported-class.js",
     "./plugins/exports": "./dist/plugins/exports.js",
+    "./plugins/no-architecture-disable": "./dist/plugins/no-architecture-disable.js",
     "./plugins/no-iife": "./dist/plugins/no-iife.js",
     "./plugins/no-middle-spread": "./dist/plugins/no-middle-spread.js",
     "./plugins/no-nested-try": "./dist/plugins/no-nested-try.js",
