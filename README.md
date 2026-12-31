@@ -74,6 +74,7 @@ More rule sources will be folded in over time.
   - [Stylelint](#stylelint)
   - [Swift format](#swift-format)
   - [Swift lint](#swift-lint)
+- [Migrating local rules](#migrating-local-rules)
 - [Development](#development)
 
 ## Install
@@ -616,6 +617,92 @@ and `127` when Swift is missing. Swift build failures retain their exit status.
 The first invocation may download SwiftSyntax and compile the checker. SwiftPM caches build
 artifacts in the installed Swift package's `.build` directory, so that directory must be writable.
 Subsequent invocations reuse the build. Run `kqc swift-lint --help` for usage.
+
+## Migrating local rules
+
+Use Node.js 22.12+ and install only the tools you run. For a pre-release check,
+run `pnpm pack` in this repository and substitute the resulting local tarball
+path for the package name in the first command.
+
+```sh
+pnpm add -D @kamaal111/kamaal-quality-config oxlint oxlint-tsgolint
+pnpm add -D stylelint@18 # optional CSS peer
+pnpm add -D postcss-html@2 # optional Astro peer
+```
+
+### Replace local Oxlint rules
+
+Before migration, save the current config as `before.config.ts` next to
+`oxlint.config.ts`. A minimal local policy might look like this.
+
+```ts
+export default {
+  rules: {
+    'no-restricted-imports': ['error', { paths: ['lodash'] }],
+    'no-restricted-properties': ['error', { object: 'Object', property: 'freeze' }],
+  },
+};
+```
+
+After migration, use the helper to append those bans. Setting either rule
+directly replaces its inherited options.
+
+```ts
+import { oxlint, createOxlintRestrictions } from '@kamaal111/kamaal-quality-config';
+import testingLibrary from '@kamaal111/kamaal-quality-config/oxlint/testing-library';
+import { createVitestGlobalsConfig } from '@kamaal111/kamaal-quality-config/oxlint/vitest-globals';
+
+const vitest = createVitestGlobalsConfig({ additionalTestBlockFunctions: ['integrationTest'] });
+
+export default {
+  extends: [oxlint, vitest, testingLibrary],
+  rules: {
+    ...createOxlintRestrictions({
+      importPaths: [{ name: 'lodash' }],
+      properties: [{ object: 'Object', property: 'freeze' }],
+    }),
+    'kamaal-architecture/no-architecture-disable': ['error', { protectedNamespaces: ['architecture/'] }],
+  },
+};
+```
+
+| Local check                                                              | Replacement rule                                                                          | Severity and scope                                |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Named `node:` imports and local module bans                              | `no-restricted-imports`                                                                   | Error, all files                                  |
+| `Object.assign`, reflection methods, unsafe unwraps and local properties | `no-restricted-properties`                                                                | Error, all files                                  |
+| Bare `Reflect`                                                           | `no-restricted-globals`                                                                   | Error, TS, TSX, MTS and CTS                       |
+| Protected disable comments                                               | `kamaal-architecture/no-architecture-disable`                                             | Error, configured namespaces only in this example |
+| Imported Vitest globals and empty custom tests                           | `kamaal-vitest/global-imports`, `kamaal-vitest/wrapper-expect`                            | Error, `*.test.*` and `*.spec.*`                  |
+| Named `fireEvent` imports and empty waits                                | `kamaal-testing-library/no-fire-event-import`, `kamaal-testing-library/no-empty-wait-for` | Error, JSX and TSX test/spec files                |
+| DOM traversal                                                            | `testing-library/no-node-access`                                                          | Warning, JSX and TSX test/spec files              |
+
+Omit either test preset from `extends` to opt out. For a narrow exemption,
+add `overrides: [{ files: ['legacy/**/*.test.tsx'], rules: { 'testing-library/no-node-access': 'off' } }]`
+to the exported object. Keep application paths, database policies, auth boundaries,
+logging conventions and any helper-specific `prefer-compact-map` rule local.
+
+### Compare before removing plugins
+
+On the same revision, run both configs against the same production and test files.
+Use existing paths in your project and keep both reports even if lint exits with errors.
+
+```sh
+pnpm exec oxlint -c before.config.ts -f json src/Card.tsx src/Card.test.tsx > before.json
+pnpm exec oxlint -c oxlint.config.ts -f json src/Card.tsx src/Card.test.tsx > after.json
+```
+
+Compare diagnostics by file, line, column, replacement rule and severity.
+Investigate missing checks and duplicate reports, then fix new violations or
+record scoped exemptions. For CSS, replace local style rules with the
+[Stylelint factory](#stylelint) and compare the same CSS and Astro files.
+Set `tokenFiles: ['src/styles/tokens.css']` only for token definitions.
+Hex colors are allowed there, while literal spacing and `!important` still fail.
+
+Remove equivalent local rules first, then unused plugin registrations and imports.
+Delete the temporary config and reports before uninstalling direct plugin dependencies
+that no other config uses. Reinstall and rerun CI checks, including
+[Swift format](#swift-format) and `pnpm exec kqc swift-lint Sources Tests`
+for Swift projects with Swift 6.4+. Keep existing formatter settings.
 
 ## Development
 
