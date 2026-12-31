@@ -4,6 +4,9 @@ import antiSlopPlugin from '@kamaal111/oxlint-plugin-anti-slop';
 
 test('package exports stay in sync', async () => {
   const rootModule = await import('@kamaal111/kamaal-quality-config');
+  const stylelintModule = await import('@kamaal111/kamaal-quality-config/stylelint');
+  expect(rootModule.default.stylelint).toBe(rootModule.stylelint);
+  expect(stylelintModule.default).toBe(rootModule.stylelint);
   const oxlintModule = await import('@kamaal111/kamaal-quality-config/oxlint');
   const oxfmtModule = await import('@kamaal111/kamaal-quality-config/oxfmt');
 
