@@ -157,15 +157,15 @@ test('packed exports and generated configuration load in the consumer runtime', 
   expect(result.engine).toBe('>=22.12.0');
 });
 
-describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration', configuration => {
-  function lintJson(filename: string) {
-    return childProcess.spawnSync(
-      consumerNode,
-      ['node_modules/oxlint/bin/oxlint', '-c', configuration, '--format', 'json', filename],
-      { cwd: workspace, encoding: 'utf8', timeout: 30_000 },
-    );
-  }
+function lintJson(configuration: string, ...files: string[]) {
+  return childProcess.spawnSync(
+    consumerNode,
+    ['node_modules/oxlint/bin/oxlint', '-c', configuration, '--format', 'json', ...files],
+    { cwd: workspace, encoding: 'utf8', timeout: 30_000 },
+  );
+}
 
+describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration', configuration => {
   test('loads plugins without direct consumer plugin dependencies', () => {
     const lint = childProcess.spawnSync(
       consumerNode,
@@ -303,7 +303,7 @@ describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration',
   ])('rejects %s', async (filename, source, diagnostic) => {
     await fs.writeFile(path.join(workspace, filename), source);
 
-    const lint = lintJson(filename);
+    const lint = lintJson(configuration, filename);
 
     expect(lint.error).toBeUndefined();
     expect(lint.stderr).toBe('');
@@ -317,7 +317,7 @@ describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration',
 
     await fs.writeFile(path.join(workspace, filename), source);
 
-    const lint = lintJson(filename);
+    const lint = lintJson(configuration, filename);
 
     expect(lint.status).toBe(1);
     expect(lint.stdout.split('eslint(no-restricted-properties)')).toHaveLength(4);
@@ -339,7 +339,7 @@ try {
 `,
     );
 
-    const lint = lintJson(filename);
+    const lint = lintJson(configuration, filename);
 
     expect(lint.error).toBeUndefined();
     expect(lint.stderr).toBe('');
@@ -368,7 +368,7 @@ try {
       'export function work() { while (true) { break; } }\n',
     );
 
-    const lint = lintJson(filename);
+    const lint = lintJson(configuration, filename);
 
     expect(lint.error).toBeUndefined();
     expect(lint.stderr).toBe('');
@@ -977,11 +977,7 @@ await waitFor(()=>expect(save).toHaveBeenCalled());`;
   }
 
   for (const configuration of [config, '.oxlintrc.json', 'oxlint.config.ts']) {
-    const run = childProcess.spawnSync(
-      consumerNode,
-      ['node_modules/oxlint/bin/oxlint', '-c', configuration, '-f', 'json', ...files],
-      { cwd: workspace, encoding: 'utf8', timeout: 30000 },
-    );
+    const run = lintJson(configuration, ...files);
 
     expect(run.stderr).toBe('');
     expect(run.status).toBe(1);
@@ -1046,11 +1042,7 @@ test('enables architecture protection independently in a packed consumer', async
     '// eslint-disable-next-line architecture/imports -- temporary\nexport const answer = 42;\n',
   );
 
-  const lint = childProcess.spawnSync(
-    consumerNode,
-    ['node_modules/oxlint/bin/oxlint', '-c', 'architecture.json', '--format', 'json', 'architecture.js'],
-    { cwd: workspace, encoding: 'utf8', timeout: 30000 },
-  );
+  const lint = lintJson('architecture.json', 'architecture.js');
 
   expect(lint.stderr).toBe('');
   expect(lint.status).toBe(1);
@@ -1086,11 +1078,7 @@ test('packed overrides append restrictions while retaining inherited rules', asy
   `,
   );
 
-  const lint = childProcess.spawnSync(
-    consumerNode,
-    ['node_modules/oxlint/bin/oxlint', '-c', 'extended.config.ts', '--format', 'json', 'extended.ts'],
-    { cwd: workspace, encoding: 'utf8', timeout: 30_000 },
-  );
+  const lint = lintJson('extended.config.ts', 'extended.ts');
 
   expect(lint.stderr).toBe('');
   expect(lint.status).toBe(1);
@@ -1098,3 +1086,123 @@ test('packed overrides append restrictions while retaining inherited rules', asy
   expect(lint.stdout.match(/eslint\(no-restricted-properties\)/g)).toHaveLength(6);
   expect(lint.stdout).toContain('eslint(no-restricted-globals)');
 });
+
+test('packed presets retain local and inherited diagnostics exactly once across scopes', async () => {
+  const config = 'combined.config.ts';
+  await fs.writeFile(
+    path.join(workspace, config),
+    `
+import { oxlint, createOxlintRestrictions } from '@kamaal111/kamaal-quality-config';
+import testingLibrary from '@kamaal111/kamaal-quality-config/oxlint/testing-library';
+import { createVitestGlobalsConfig } from '@kamaal111/kamaal-quality-config/oxlint/vitest-globals';
+
+const vitest = createVitestGlobalsConfig({ additionalTestBlockFunctions: ['integrationTest'] });
+
+export default {
+  extends: [oxlint, vitest, testingLibrary],
+  rules: {
+    ...createOxlintRestrictions({
+      importPaths: [{ name: 'lodash' }],
+      properties: [{ object: 'Object', property: 'freeze' }],
+    }),
+    'kamaal-architecture/no-architecture-disable': ['error', { protectedNamespaces: ['architecture/'] }],
+  },
+};
+`,
+  );
+
+  const source = `import { join } from 'node:path';
+import 'lodash';
+import { fireEvent } from '@testing-library/react';
+import { vi } from 'vitest';
+Object.freeze({});
+Object.assign({}, {});
+Reflect.get({}, 'x');
+result._unsafeUnwrap();
+integrationTest('missing assertion', () => {});
+// eslint-disable-next-line architecture/imports -- temporary
+export const values = [join, fireEvent, vi];`;
+
+  const files = ['combined.test.tsx', 'combined.spec.jsx', 'combined.test.ts', 'combined.tsx'];
+
+  for (const file of files) {
+    await fs.writeFile(path.join(workspace, file), source);
+  }
+
+  const clean = 'allowed.test.tsx';
+  await fs.writeFile(path.join(workspace, clean), "integrationTest('ok', () => expect(1).toBe(1));");
+
+  function diagnostics(configuration: string) {
+    const run = lintJson(configuration, ...files, clean);
+
+    expect(run.stderr).toBe('');
+    expect(run.status).toBe(1);
+
+    const {
+      diagnostics: reports,
+    }: {
+      diagnostics: {
+        filename: string;
+        code: string;
+        severity: string;
+        labels: { span: { line: number; column: number } }[];
+      }[];
+    } = JSON.parse(run.stdout);
+
+    return reports
+      .map(({ filename, code, severity, labels }) => {
+        return { filename, code, severity, ...labels[0]?.span };
+      })
+      .sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)));
+  }
+
+  const base = diagnostics('oxlint.config.ts');
+
+  expect(diagnostics('.oxlintrc.json')).toEqual(base);
+
+  const combined = diagnostics(config);
+
+  expect(combined.filter(item => item.filename === clean)).toEqual([]);
+  expect(new Set(combined.map(item => JSON.stringify(item))).size).toBe(combined.length);
+
+  for (const file of files) {
+    function select(reports: typeof base) {
+      return reports
+        .flatMap(({ filename, code, line, severity }) => {
+          const relevant = /no-restricted-|kamaal-architecture|kamaal-testing-library|kamaal-vitest/.test(code);
+
+          return filename === file && relevant ? [line + ':' + code + ':' + severity] : [];
+        })
+        .sort();
+    }
+
+    const inherited = [
+      '1:eslint(no-restricted-imports):error',
+      '6:eslint(no-restricted-properties):error',
+      '8:eslint(no-restricted-properties):error',
+    ];
+
+    if (!file.endsWith('.jsx')) {
+      inherited.push('7:eslint(no-restricted-globals):error');
+    }
+
+    expect(select(base)).toEqual(inherited.sort());
+
+    const expected = [
+      ...inherited,
+      '2:eslint(no-restricted-imports):error',
+      '5:eslint(no-restricted-properties):error',
+      '10:kamaal-architecture(no-architecture-disable):error',
+    ];
+
+    if (file !== 'combined.tsx') {
+      expected.push('4:kamaal-vitest(global-imports):error', '9:kamaal-vitest(wrapper-expect):error');
+
+      if (file.endsWith('x')) {
+        expected.push('3:kamaal-testing-library(no-fire-event-import):error');
+      }
+    }
+
+    expect(select(combined)).toEqual(expected.sort());
+  }
+}, 30000);
