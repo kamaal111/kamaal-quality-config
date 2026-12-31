@@ -558,6 +558,35 @@ describe.skipIf(process.env.SWIFT_LINT_TEST !== '1')('packed Swift lint CLI', ()
     expect(fixed.stdout).toBe('');
   }, 960_000);
 
+  test('keeps closure parameters together after formatting a wrapped call', async () => {
+    const directory = await consumerDirectory();
+    const file = path.join(directory, 'Example.swift');
+
+    const source = `observe(
+    source: currentSelection,
+    deliverInitialValue: true
+) { _, value in
+    display(value)
+}
+`;
+
+    const split = source.replace('_, value', '_,\n    value');
+    await fs.writeFile(file, split);
+    const result = lint(directory, []);
+    expect(result.status).toBe(1);
+    expect(result.stdout.trim()).toBe(
+      `${file}:4:5: error: Keep closure parameters on a single line. [closure_parameter_layout]`,
+    );
+    expect(await fs.readFile(file, 'utf8')).toBe(split);
+
+    await fs.writeFile(file, source);
+    const config = path.join(workspace, 'node_modules', packageJSON.name, 'swift-format.json');
+    const formatted = childProcess.spawnSync('swift', ['format', '--configuration', config, '--in-place', file]);
+    expect(formatted.status).toBe(0);
+    expect(await fs.readFile(file, 'utf8')).toContain('{ _, value in');
+    expect(lint(directory, [])).toMatchObject({ status: 0, stdout: '' });
+  }, 960_000);
+
   const clean = 'struct Example {\n    let value = 1\n\n    func read() {}\n}\n';
   const invalid = 'struct Example {\n    let value = 1\n    func read() {}\n}\n';
 

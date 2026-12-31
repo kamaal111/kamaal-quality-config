@@ -477,13 +477,26 @@ Without paths, the command checks the current directory recursively. Explicit fi
 paths are relative to your working directory. Recursive scanning skips hidden paths (including
 `.build`), `node_modules`, symlinks, and non-Swift files. Use `--` before paths starting with a dash.
 
-All fourteen checks run whenever you invoke `kqc swift-lint`:
+All fifteen checks run whenever you invoke `kqc swift-lint`:
 
 - `no_default_arguments`: remove defaults from functions, methods, initializers, subscripts and enum
   associated values. When migrating from `func load(limit: Int = 10)`, use `func load(limit: Int)`
   and pass `load(limit: 10)` at call sites that relied on the default.
 - `test_name_backticks`: wrap Swift Testing function names in backticks. Change `@Test func loads() {}`
   to ``@Test func `loads`() {}``. This also applies to `@Testing.Test` and tests with display names.
+- `closure_parameter_layout`: keep closure parameters together on one line, including in tests.
+  When upgrading, split parameter lists now fail lint. The parameters may start below the opening
+  brace or capture list. If the formatter splits the parameters, wrap the call arguments instead.
+
+  ```swift
+  observe(
+      source: currentSelection,
+      deliverInitialValue: true
+  ) { _, value in
+      display(value)
+  }
+  ```
+
 - `collection_layout`: in multiline array and dictionary literals, start each subsequent element
   on a new line. Split adjacent entries such as `1, 2` across lines or keep the entire literal
   on one line as `[1, 2]`. Brackets may share lines with elements.
