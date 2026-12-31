@@ -469,6 +469,28 @@ describe.skipIf(process.env.SWIFT_LINT_TEST !== '1')('packed Swift lint CLI', ()
     return fs.mkdtemp(path.join(workspace, 'swift-lint-consumer-'));
   }
 
+  test('checks test names, default arguments and collection layout in source order', async () => {
+    const directory = await consumerDirectory();
+    const file = path.join(directory, 'Rules.swift');
+    const failingSource = '@Test func loads(limit: Int = 10) {\n    let values = [\n        1, 2\n    ]\n}\n';
+    await fs.writeFile(file, failingSource);
+    const result = lint(directory, []);
+    expect(await fs.readFile(file, 'utf8')).toBe(failingSource);
+    expect(result.status).toBe(1);
+    expect(result.stdout.trim().split('\n')).toEqual([
+      expect.stringMatching(/Rules\.swift:1:12: error: .*\[test_name_backticks\]$/),
+      expect.stringMatching(/Rules\.swift:1:29: error: .*\[no_default_arguments\]$/),
+      expect.stringMatching(/Rules\.swift:3:12: error: .*\[collection_layout\]$/),
+    ]);
+
+    const passingSource = '@Test func `loads`(limit: Int) {\n    let values = [\n        1,\n        2\n    ]\n}\n';
+    await fs.writeFile(file, passingSource);
+    const fixed = lint(directory, []);
+    expect(await fs.readFile(file, 'utf8')).toBe(passingSource);
+    expect(fixed.status).toBe(0);
+    expect(fixed.stdout).toBe('');
+  }, 960_000);
+
   const clean = 'struct Example {\n    let value = 1\n\n    func read() {}\n}\n';
   const invalid = 'struct Example {\n    let value = 1\n    func read() {}\n}\n';
 

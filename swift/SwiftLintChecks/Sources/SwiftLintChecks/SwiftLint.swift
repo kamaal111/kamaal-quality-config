@@ -22,9 +22,18 @@ enum SwiftLint {
         setters.walk(tree)
         let switchAssignments = SwitchAssignmentVisitor(viewMode: .sourceAccurate)
         switchAssignments.walk(tree)
+        let noDefaultArguments = NoDefaultArgumentsVisitor(viewMode: .sourceAccurate)
+        noDefaultArguments.walk(tree)
+        let testNameBackticks = TestNameBackticksVisitor(viewMode: .sourceAccurate)
+        testNameBackticks.walk(tree)
+        let collectionLayout = CollectionLayoutVisitor(converter: converter)
+        collectionLayout.walk(tree)
         let violations =
             visitor.violations + chains.violations + bodies.violations + tries.violations
             + handlers.violations + setters.violations + switchAssignments.violations
+            + noDefaultArguments.violations
+            + testNameBackticks.violations
+            + collectionLayout.violations
         return
             violations
             .sorted { $0.position < $1.position }

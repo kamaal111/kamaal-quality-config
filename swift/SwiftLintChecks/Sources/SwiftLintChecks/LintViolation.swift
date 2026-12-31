@@ -6,6 +6,9 @@ struct LintViolation {
 }
 
 enum LintRule: String {
+    case noDefaultArguments = "no_default_arguments"
+    case testNameBackticks = "test_name_backticks"
+    case collectionLayout = "collection_layout"
     case memberSpacing = "member_spacing"
     case multilineChainSpacing = "multiline_chain_spacing"
     case noNestedDoCatch = "no_nested_do_catch"
@@ -16,6 +19,12 @@ enum LintRule: String {
 
     var message: String {
         switch self {
+        case .noDefaultArguments:
+            "Remove the default argument."
+        case .testNameBackticks:
+            "Enclose Swift Testing function names in backticks."
+        case .collectionLayout:
+            "Place each element of a multiline collection on its own line."
         case .memberSpacing:
             "Separate initializers and methods from adjacent members with a blank line."
         case .multilineChainSpacing:
