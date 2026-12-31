@@ -20,10 +20,10 @@ async function fakeSwift(source: string) {
   return directory;
 }
 
-function run(args: readonly string[], executablePath = workspace) {
+function run(args: readonly string[], executablePath?: string) {
   return childProcess.spawnSync(process.execPath, [cli, ...args], {
     cwd: workspace,
-    env: { ...process.env, PATH: executablePath },
+    env: { ...process.env, PATH: executablePath ?? workspace },
     encoding: 'utf8',
     timeout: 10_000,
   });

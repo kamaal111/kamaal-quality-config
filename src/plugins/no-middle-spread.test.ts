@@ -1,7 +1,6 @@
 import { lintWithRule } from './test-utils/lint-with-rule.ts';
 
 const RULE_ID = 'kamaal-objects/no-middle-spread';
-const DIAGNOSTIC = /kamaal-objects\(no-middle-spread\)/gu;
 
 test.each([
   ['const result = { a: 1, ...base, b: 2 };', 1],
@@ -12,7 +11,7 @@ test.each([
 ])('reports the middle spreads in %s without fixing them', async (source, count) => {
   const result = await lintWithRule({ plugin: 'no-middle-spread.ts', ruleId: RULE_ID, source });
 
-  expect([...result.reportOutput.matchAll(DIAGNOSTIC)]).toHaveLength(count);
+  expect(result.diagnosticCount).toBe(count);
   expect(result.reportOutput).toContain('Keep object spreads at the beginning or end of the object literal.');
   expect(result.fixedSource).toBe(source);
 });

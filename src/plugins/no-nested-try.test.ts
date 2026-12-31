@@ -55,7 +55,7 @@ test.each([
 ])('reports each nested handler once and restores surrounding depth: %s', async (source, count) => {
   const result = await lintWithRule({ plugin: 'no-nested-try.ts', ruleId: RULE_ID, source });
 
-  expect(result.reportOutput.match(/kamaal-errors\(no-nested-try\)/gu)).toHaveLength(count);
+  expect(result.diagnosticCount).toBe(count);
   expect(result.fixedSource).toBe(source);
 });
 

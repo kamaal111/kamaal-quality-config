@@ -2,11 +2,13 @@ import antiSlopPlugin from '@kamaal111/oxlint-plugin-anti-slop';
 import { defineConfig } from 'oxlint';
 
 import consistentInlineTypeImportsPlugin from './plugins/consistent-inline-type-imports.ts';
+import noDefaultParametersPlugin from './plugins/no-default-parameters.ts';
 import noEmptyFirstTernaryPlugin from './plugins/no-empty-first-ternary.ts';
 import noIifePlugin from './plugins/no-iife.ts';
 import noMiddleSpreadPlugin from './plugins/no-middle-spread.ts';
 import noNestedTryPlugin from './plugins/no-nested-try.ts';
 import noReturnErrorPlugin from './plugins/no-return-error.ts';
+import oneExportedClassPlugin from './plugins/one-exported-class.ts';
 import preferWhileTruePlugin from './plugins/prefer-while-true.ts';
 import requireMultilineArrowBracesPlugin from './plugins/require-multiline-arrow-braces.ts';
 import zodPlugin from './plugins/zod.ts';
@@ -46,6 +48,14 @@ export default defineConfig({
   plugins: ['typescript', 'unicorn', 'oxc', 'vitest'],
   jsPlugins: [
     { name: noReturnErrorPlugin.meta.name, specifier: '@kamaal111/kamaal-quality-config/plugins/no-return-error' },
+    {
+      name: oneExportedClassPlugin.meta.name,
+      specifier: '@kamaal111/kamaal-quality-config/plugins/one-exported-class',
+    },
+    {
+      name: noDefaultParametersPlugin.meta.name,
+      specifier: '@kamaal111/kamaal-quality-config/plugins/no-default-parameters',
+    },
     {
       name: noIifePlugin.meta.name,
       specifier: '@kamaal111/kamaal-quality-config/plugins/no-iife',
@@ -87,7 +97,10 @@ export default defineConfig({
   overrides: [
     {
       files: ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'],
-      rules: pluginRules(noReturnErrorPlugin.meta.name, Object.keys(noReturnErrorPlugin.rules)),
+      rules: {
+        ...pluginRules(noReturnErrorPlugin.meta.name, Object.keys(noReturnErrorPlugin.rules)),
+        ...pluginRules(oneExportedClassPlugin.meta.name, Object.keys(oneExportedClassPlugin.rules)),
+      },
     },
   ],
   rules: {
@@ -99,6 +112,7 @@ export default defineConfig({
     ...consistentInlineTypeImportsRules,
     ...noEmptyFirstTernaryRules,
     ...noMiddleSpreadRules,
+    ...pluginRules(noDefaultParametersPlugin.meta.name, Object.keys(noDefaultParametersPlugin.rules)),
     ...noIifeRules,
     '@stylistic/lines-between-class-members': [
       'error',
@@ -132,6 +146,7 @@ export default defineConfig({
       },
     ],
     curly: 'error',
+    'typescript/parameter-properties': 'error',
     'typescript/no-deprecated': 'error',
     'typescript/consistent-type-imports': 'error',
     'typescript/no-non-null-assertion': 'error',

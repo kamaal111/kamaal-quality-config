@@ -118,9 +118,19 @@ test('packed exports and generated configuration load in the consumer runtime', 
   ]);
   expect(result.style).toEqual({ printWidth: 120, arrowParens: 'avoid', singleQuote: true });
   expect(result.config.overrides).toContainEqual(
-    expect.objectContaining({ rules: expect.objectContaining({ 'kamaal-results/no-return-error': 'error' }) }),
+    expect.objectContaining({
+      rules: expect.objectContaining({
+        'kamaal-results/no-return-error': 'error',
+        'kamaal-classes/one-exported-class': 'error',
+      }),
+    }),
   );
   expect(result.generatedConfig).toEqual(result.config);
+  expect(result.config.rules).toMatchObject({
+    'kamaal-parameters/no-default-parameters': 'error',
+    'typescript/parameter-properties': 'error',
+  });
+  expect(result.config.rules).not.toHaveProperty('kamaal-classes/one-exported-class');
   expect(result.swiftExportIdentities).toEqual([true, true]);
   expect(result.swiftJSON).toEqual(result.swiftConfig);
   expect(result.installedSwiftConfig).toEqual(result.swiftConfig);
@@ -153,6 +163,11 @@ describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration',
   test.each([
     ['raw.js', 'export const fail = () => new Error();'],
     ['safe.ts', 'export const fail = (error: Error) => err(error);'],
+    [
+      'explicit.ts',
+      'export class User { private id: string;\n\n constructor(id: string) { this.id = id; }\n\n getId() { return this.id; } }',
+    ],
+    ['classes.js', 'export class A { value = 1; }\n\nexport default class B { value = 2; }'],
     ['named-function.js', 'function answer() {\n  return 42;\n}\n\nexport const result = answer();\n'],
     ['concise-arrow.js', 'export const answer = () => 42;'],
     ['object-arrow.js', 'export const user = () => ({\n  name: "Kamaal",\n});'],
@@ -191,6 +206,12 @@ describe.each(['.oxlintrc.json', 'oxlint.config.ts'])('packed %s configuration',
       "import { readFile } from 'node:fs/promises';\nexport { readFile };",
       'eslint(no-restricted-imports)',
     ],
+    ['defaults.ts', 'export function load(limit = 10) { return limit; }', 'kamaal-parameters(no-default-parameters)'],
+    ['property.ts', 'export class User { constructor(private id: string) {} }', 'typescript(parameter-properties)'],
+    ['classes.ts', 'export class A {} export default class B {}', 'kamaal-classes(one-exported-class)'],
+    ['classes.tsx', 'export class A {} export default class B {}', 'kamaal-classes(one-exported-class)'],
+    ['classes.mts', 'export class A {} export default class B {}', 'kamaal-classes(one-exported-class)'],
+    ['classes.cts', 'export class A {} export default class B {}', 'kamaal-classes(one-exported-class)'],
     ['loop.js', 'export function work() { for (;;) { break; } }', 'kamaal-loops(prefer-while-true)'],
     ['nested-try.js', 'try { try { load(); } catch {} } catch {}', 'kamaal-errors(no-nested-try)'],
     ['nested-finally.ts', 'try { load(); } finally { try { cleanup(); } finally {} }', 'kamaal-errors(no-nested-try)'],
@@ -424,7 +445,7 @@ test('packed package installs the kqc executable and only Swift source artifacts
 describe.skipIf(process.env.SWIFT_LINT_TEST !== '1')('packed Swift lint CLI', () => {
   const cli = path.join(workspace, 'node_modules', packageJSON.name, 'dist/cli.js');
 
-  function lint(directory: string, args: readonly string[] = []) {
+  function lint(directory: string, args: readonly string[]) {
     return childProcess.spawnSync(consumerNode, [cli, 'swift-lint', ...args], {
       cwd: directory,
       encoding: 'utf8',
@@ -451,7 +472,7 @@ describe.skipIf(process.env.SWIFT_LINT_TEST !== '1')('packed Swift lint CLI', ()
 
     await fs.writeFile(path.join(directory, 'Ignored.txt'), invalid);
     await fs.symlink(path.join(directory, 'node_modules'), path.join(directory, 'LinkedSources'));
-    const result = lint(directory);
+    const result = lint(directory, []);
     expect(result.error).toBeUndefined();
     expect(result.status).toBe(0);
     expect(result.stdout).toBe('');
@@ -604,7 +625,7 @@ display(result)`,
 
   test('succeeds for an empty directory', async () => {
     const directory = await consumerDirectory();
-    const result = lint(directory);
+    const result = lint(directory, []);
     expect(result.error).toBeUndefined();
     expect(result.status).toBe(0);
     expect(result.stdout).toBe('');
