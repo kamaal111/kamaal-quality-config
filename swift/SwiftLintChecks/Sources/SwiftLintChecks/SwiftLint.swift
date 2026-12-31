@@ -32,6 +32,8 @@ enum SwiftLint {
         testNameBackticks.walk(tree)
         let collectionLayout = CollectionLayoutVisitor(converter: converter)
         collectionLayout.walk(tree)
+        let closureParameters = ClosureParameterLayoutVisitor(converter: converter)
+        closureParameters.walk(tree)
         let order = MemberOrderVisitor(viewMode: .sourceAccurate)
         order.walk(tree)
         let declarations = TopLevelDeclarationVisitor(viewMode: .sourceAccurate)
@@ -42,6 +44,7 @@ enum SwiftLint {
             + noDefaultArguments.violations
             + testNameBackticks.violations
             + collectionLayout.violations
+            + closureParameters.violations
             + views.violations + anyViews.violations
             + order.violations + declarations.violations
         return

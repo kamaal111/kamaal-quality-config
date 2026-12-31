@@ -10,6 +10,7 @@ enum LintRule: String {
     case noDefaultArguments = "no_default_arguments"
     case testNameBackticks = "test_name_backticks"
     case collectionLayout = "collection_layout"
+    case closureParameterLayout = "closure_parameter_layout"
     case memberOrder = "member_order"
     case topLevelDeclaration = "top_level_declaration"
     case memberSpacing = "member_spacing"

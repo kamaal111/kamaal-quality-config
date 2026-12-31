@@ -5,6 +5,26 @@ import Testing
 
 struct SwiftLintCommandTests {
     @Test
+    func `Checks closure parameters in test files`() throws {
+        let directory = try Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let tests = directory.appendingPathComponent("Tests")
+        try FileManager.default.createDirectory(at: tests, withIntermediateDirectories: true)
+        let file = tests.appendingPathComponent("Example.swift")
+        try "run { _,\n value in display(value) }".write(to: file, atomically: true, encoding: .utf8)
+        let report = SwiftLintCommand.run(paths: [directory.path])
+        #expect(report.status == 1)
+        #expect(report.diagnostics == [
+            "\(file.path):1:7: error: Keep closure parameters on a single line. [closure_parameter_layout]"
+        ])
+
+        try "run { _, value in display(value) }".write(to: file, atomically: true, encoding: .utf8)
+        let fixed = SwiftLintCommand.run(paths: [directory.path])
+        #expect(fixed.status == 0)
+        #expect(fixed.diagnostics.isEmpty)
+    }
+
+    @Test
     func `Returns failure for missing arguments`() {
         let report = SwiftLintCommand.run(paths: [])
         #expect(report.status == 1)
