@@ -14,6 +14,10 @@ enum SwiftLint {
         chains.walk(tree)
         let bodies = ViewBodyDeclarationVisitor(viewMode: .sourceAccurate)
         bodies.walk(tree)
+        let views = OneViewPerFileVisitor(viewMode: .sourceAccurate)
+        views.walk(tree)
+        let anyViews = NoAnyViewVisitor(viewMode: .sourceAccurate)
+        anyViews.walk(tree)
         let tries = SingleTryPerDoCatchVisitor(viewMode: .sourceAccurate)
         tries.walk(tree)
         let handlers = NoNestedDoCatchVisitor(viewMode: .sourceAccurate)
@@ -34,6 +38,7 @@ enum SwiftLint {
             + noDefaultArguments.violations
             + testNameBackticks.violations
             + collectionLayout.violations
+            + views.violations + anyViews.violations
         return
             violations
             .sorted { $0.position < $1.position }

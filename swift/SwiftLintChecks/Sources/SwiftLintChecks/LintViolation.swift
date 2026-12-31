@@ -10,6 +10,8 @@ enum LintRule: String {
     case testNameBackticks = "test_name_backticks"
     case collectionLayout = "collection_layout"
     case memberSpacing = "member_spacing"
+    case noAnyView = "no_any_view"
+    case oneViewPerFile = "one_view_per_file"
     case multilineChainSpacing = "multiline_chain_spacing"
     case noNestedDoCatch = "no_nested_do_catch"
     case preferSwitchExpression = "prefer_switch_expression"
@@ -25,6 +27,10 @@ enum LintRule: String {
             "Enclose Swift Testing function names in backticks."
         case .collectionLayout:
             "Place each element of a multiline collection on its own line."
+        case .noAnyView:
+            "Use generics, some View, or @ViewBuilder instead of AnyView."
+        case .oneViewPerFile:
+            "Move this view into its own file."
         case .memberSpacing:
             "Separate initializers and methods from adjacent members with a blank line."
         case .multilineChainSpacing:
