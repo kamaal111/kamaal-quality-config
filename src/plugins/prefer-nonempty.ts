@@ -1,4 +1,6 @@
-import type { Context, ESTree, Rule, Scope } from '@oxlint/plugins';
+import type { Context, ESTree, Rule } from '@oxlint/plugins';
+
+import { findDefinition } from './find-definition.ts';
 
 type IdentifierNode = Extract<ESTree.Node, { type: 'Identifier' }>;
 
@@ -32,41 +34,29 @@ function schemaKind(name: string): SchemaKind | undefined {
 }
 
 function importedName(node: IdentifierNode, context: Context): string | undefined {
-  let scope: Scope | null = context.sourceCode.getScope(node);
+  const definition = findDefinition(context.sourceCode.getScope(node), node.name);
 
-  while (scope) {
-    const variable = scope.set.get(node.name);
+  if (!definition || definition.type !== 'ImportBinding') {
+    return undefined;
+  }
 
-    if (variable) {
-      const definition = variable.defs[0];
+  const declaration = definition.parent;
+  const specifier = definition.node;
 
-      if (!definition || definition.type !== 'ImportBinding') {
-        return undefined;
-      }
+  if (
+    declaration?.type !== 'ImportDeclaration' ||
+    declaration.importKind === 'type' ||
+    (declaration.source.value !== 'zod' && declaration.source.value !== 'zod/v4')
+  ) {
+    return undefined;
+  }
 
-      const declaration = definition.parent;
-      const specifier = definition.node;
+  if (specifier.type === 'ImportDefaultSpecifier' || specifier.type === 'ImportNamespaceSpecifier') {
+    return 'z';
+  }
 
-      if (
-        declaration?.type !== 'ImportDeclaration' ||
-        declaration.importKind === 'type' ||
-        (declaration.source.value !== 'zod' && declaration.source.value !== 'zod/v4')
-      ) {
-        return undefined;
-      }
-
-      if (specifier.type === 'ImportDefaultSpecifier' || specifier.type === 'ImportNamespaceSpecifier') {
-        return 'z';
-      }
-
-      if (specifier.type === 'ImportSpecifier' && specifier.importKind !== 'type') {
-        return specifier.imported.type === 'Identifier' ? specifier.imported.name : specifier.imported.value;
-      }
-
-      return undefined;
-    }
-
-    scope = scope.upper;
+  if (specifier.type === 'ImportSpecifier' && specifier.importKind !== 'type') {
+    return specifier.imported.type === 'Identifier' ? specifier.imported.name : specifier.imported.value;
   }
 
   return undefined;
