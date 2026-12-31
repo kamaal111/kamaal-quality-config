@@ -1,6 +1,7 @@
 import antiSlopPlugin from '@kamaal111/oxlint-plugin-anti-slop';
 import { defineConfig } from 'oxlint';
 
+import { pluginRules } from './plugin-rules.ts';
 import consistentInlineTypeImportsPlugin from './plugins/consistent-inline-type-imports.ts';
 import exportsPlugin from './plugins/exports.ts';
 import noDefaultParametersPlugin from './plugins/no-default-parameters.ts';
@@ -13,10 +14,6 @@ import oneExportedClassPlugin from './plugins/one-exported-class.ts';
 import preferWhileTruePlugin from './plugins/prefer-while-true.ts';
 import requireMultilineArrowBracesPlugin from './plugins/require-multiline-arrow-braces.ts';
 import zodPlugin from './plugins/zod.ts';
-
-function pluginRules(namespace: string, ruleNames: string[]) {
-  return Object.fromEntries(ruleNames.map(ruleName => [`${namespace}/${ruleName}`, 'error'] as const));
-}
 
 const antiSlopRules = pluginRules('anti-slop', Object.keys(antiSlopPlugin.rules));
 

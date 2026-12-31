@@ -72,7 +72,11 @@
     "./plugins/vitest-globals": {
       "types": "./dist/plugins/vitest-globals.d.ts",
       "default": "./dist/plugins/vitest-globals.js"
-    }
+    },
+    "./oxlint/testing-library": "./dist/oxlint/testing-library.js",
+    "./plugins/testing-library": "./dist/plugins/testing-library.js",
+    "./plugins/jest-dom": "./dist/plugins/jest-dom.js",
+    "./plugins/testing-library-custom": "./dist/plugins/testing-library-custom.js"
   },
   "publishConfig": {
     "access": "public"
@@ -94,7 +98,9 @@
   "dependencies": {
     "@kamaal111/oxlint-plugin-anti-slop": "^0.0.5",
     "@stylistic/eslint-plugin": "5.10.0",
-    "eslint-plugin-import": "^2.32.0"
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-jest-dom": "^5.12.7",
+    "eslint-plugin-testing-library": "^7.16.3"
   },
   "devDependencies": {
     "@oxlint/plugins": "^1.88.0",

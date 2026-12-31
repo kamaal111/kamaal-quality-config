@@ -794,3 +794,87 @@ test.each(['integrationTest', 'apiTest'])(
   },
   30000,
 );
+
+test('scopes packed Testing Library rules and preserves import restrictions', async () => {
+  const config = 'testing.config.ts';
+  await fs.writeFile(
+    path.join(workspace, config),
+    `
+import base from '@kamaal111/kamaal-quality-config/oxlint';
+import preset from '@kamaal111/kamaal-quality-config/oxlint/testing-library';
+import vitestGlobals from '@kamaal111/kamaal-quality-config/oxlint/vitest-globals';
+const [, restrictions] = base.rules['no-restricted-imports'];
+const consumer = {rules:{'no-restricted-imports':['error',{...restrictions,paths:['forbidden']}]}};
+export default {extends:[base,consumer,vitestGlobals,preset]};
+`,
+  );
+
+  const invalid = `import {screen, waitFor, fireEvent as fire} from '@testing-library/react';
+import {join} from 'node:path';
+import forbidden from 'forbidden';
+import {vi} from 'vitest';
+await waitFor(()=>{});
+screen.findByText('Done');
+expect(screen.getByText('Save').parentElement).toBeTruthy();
+expect(screen.getByText('Save')).toBeTruthy();
+`;
+
+  const valid = `import {screen,waitFor} from '@testing-library/react';
+await screen.findByText('Done');
+await waitFor(()=>expect(save).toHaveBeenCalled());`;
+
+  const targets = ['a.test.tsx', 'b.spec.tsx', 'c.test.jsx', 'd.spec.jsx'];
+  const files = [...targets, 'prod.tsx', 'plain.test.ts', 'valid.test.tsx'];
+
+  for (const file of files) {
+    await fs.writeFile(path.join(workspace, file), file === 'valid.test.tsx' ? valid : invalid);
+  }
+
+  for (const configuration of [config, '.oxlintrc.json', 'oxlint.config.ts']) {
+    const run = childProcess.spawnSync(
+      consumerNode,
+      ['node_modules/oxlint/bin/oxlint', '-c', configuration, '-f', 'json', ...files],
+      { cwd: workspace, encoding: 'utf8', timeout: 30000 },
+    );
+
+    expect(run.stderr).toBe('');
+    expect(run.status).toBe(1);
+
+    const { diagnostics }: { diagnostics: { filename: string; code: string; severity: string }[] } = JSON.parse(
+      run.stdout,
+    );
+
+    for (const file of files) {
+      const reports = diagnostics.filter(item => item.filename === file);
+      const scoped = reports.filter(item => /testing-library|jest-dom/.test(item.code));
+
+      const restrictions = reports.filter(item => item.code.includes('no-restricted-imports'));
+      const expectedCount = configuration === config ? 2 : 1;
+
+      expect(restrictions).toHaveLength(file === 'valid.test.tsx' ? 0 : expectedCount);
+      const enabled = configuration === config && targets.includes(file);
+      const vitestEnabled = configuration === config && (targets.includes(file) || file === 'plain.test.ts');
+
+      expect(reports.some(item => item.code === 'kamaal-vitest(global-imports)')).toBe(vitestEnabled);
+
+      expect(scoped.length > 0).toBe(enabled);
+
+      if (!enabled) {
+        continue;
+      }
+
+      for (const code of [
+        'testing-library(await-async-queries)',
+        'jest-dom(prefer-in-document)',
+        'kamaal-testing-library(no-empty-wait-for)',
+        'kamaal-testing-library(no-fire-event-import)',
+      ]) {
+        expect(scoped).toContainEqual(expect.objectContaining({ code, severity: 'error' }));
+      }
+
+      expect(scoped).toContainEqual(
+        expect.objectContaining({ code: 'testing-library(no-node-access)', severity: 'warning' }),
+      );
+    }
+  }
+}, 30000);
