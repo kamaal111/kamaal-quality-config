@@ -69,3 +69,11 @@ test('Vitest globals are opt-in and default to no wrappers', async () => {
   const base = await import('@kamaal111/kamaal-quality-config/oxlint');
   expect(JSON.stringify(base.default)).not.toContain('kamaal-vitest');
 });
+
+test('the Testing Library preset registers only selected rules', async () => {
+  const { default: preset } = await import('@kamaal111/kamaal-quality-config/oxlint/testing-library');
+  const rules = Object.values<string>(preset.overrides?.[0]?.rules ?? {});
+
+  expect(rules.filter(level => level === 'error')).toHaveLength(21);
+  expect(rules.filter(level => level === 'warn')).toHaveLength(1);
+}, 30000);

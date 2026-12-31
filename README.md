@@ -140,6 +140,39 @@ export default defineConfig({
 Both forms carry the same rules — `dist/oxlintrc.json` is generated from the oxlint config at build
 time.
 
+#### Testing Library and jest-dom (opt-in)
+
+Add the preset to `oxlint.config.ts`. The package registers both plugins and the custom rules.
+The base config and its generated JSON leave these checks disabled.
+
+```ts
+import base from '@kamaal111/kamaal-quality-config/oxlint';
+import testingLibrary from '@kamaal111/kamaal-quality-config/oxlint/testing-library';
+import { defineConfig } from 'oxlint';
+
+export default defineConfig({ extends: [base, testingLibrary] });
+```
+
+Only `**/*.test.tsx`, `**/*.spec.tsx`, `**/*.test.jsx` and `**/*.spec.jsx` match.
+Direct node access warns. Errors cover missing awaits, awaited synchronous queries, manual cleanup,
+unnecessary act calls, container access, waitFor side effects, multiple assertions and empty callbacks.
+Prefer screen, findBy queries, appropriate presence queries and user-event setup. Use jest-dom
+matchers for checked state, enabled state, document presence, attributes, text and values.
+
+Replace named `fireEvent` imports from `@testing-library/react` or `@testing-library/dom` (including aliases)
+with `@testing-library/user-event`. Existing import restrictions still apply. In a test, migrate
+`fireEvent.click(button)`, an empty `await waitFor(() => {})` and an unawaited `screen.findByText('Done')` to:
+
+```ts
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+const user = userEvent.setup();
+await user.click(button);
+await waitFor(() => expect(save).toHaveBeenCalled());
+expect(await screen.findByText('Done')).toBeInTheDocument();
+```
+
 #### Returning errors safely
 
 `kamaal-results/no-return-error` is enabled by default for `.ts`, `.tsx`, `.mts` and `.cts`.
