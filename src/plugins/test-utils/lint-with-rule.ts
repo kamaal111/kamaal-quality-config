@@ -16,6 +16,7 @@ const OXLINT_BIN = path.join(REPO_ROOT, 'node_modules', '.bin', 'oxlint');
 
 interface LintWithRuleInput {
   filename?: string;
+  packages?: string[];
   plugin: string;
   ruleId: string;
   source: string;
@@ -23,6 +24,7 @@ interface LintWithRuleInput {
 
 interface LintWithConfigInput {
   filename?: string;
+  packages?: string[];
   config: OxlintConfig;
   ruleId: string;
   source: string;
@@ -46,6 +48,7 @@ export async function lintWithRule({
   ruleId,
   source,
   filename,
+  packages,
 }: LintWithRuleInput): Promise<LintWithRuleResult> {
   const pluginPath = path.join(PLUGINS_DIR, plugin);
 
@@ -54,6 +57,7 @@ export async function lintWithRule({
     ruleId,
     source,
     filename,
+    packages,
   });
 }
 
@@ -62,12 +66,20 @@ export async function lintWithConfig({
   ruleId,
   source,
   filename,
+  packages,
 }: LintWithConfigInput): Promise<LintWithRuleResult> {
   const workspace = await fs.mkdtemp(path.join(os.tmpdir(), 'oxlint-rule-test-'));
 
   try {
     const configPath = path.join(workspace, '.oxlintrc.json');
     const fixturePath = path.join(workspace, filename ?? 'fixture.ts');
+    await fs.mkdir(path.dirname(fixturePath), { recursive: true });
+
+    for (const dir of packages ?? []) {
+      const folder = path.join(workspace, dir);
+      await fs.mkdir(folder, { recursive: true });
+      await fs.writeFile(path.join(folder, 'package.json'), '{}');
+    }
 
     await fs.writeFile(configPath, JSON.stringify(config));
     await fs.writeFile(fixturePath, source);

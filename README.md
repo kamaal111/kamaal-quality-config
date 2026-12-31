@@ -192,6 +192,35 @@ export class User {
 }
 ```
 
+#### Package boundaries and barrel files
+
+`kamaal-exports/no-external-reexports` allows only `./` and `../` targets that share the
+linted file's nearest `package.json`. A directory's own manifest counts. Missing package
+boundaries, nested or sibling packages, aliases, bare imports and Node built-ins are rejected.
+This includes type and namespace exports, imported bindings forwarded under another name,
+and direct forwarding through `export default` or TypeScript `export =`.
+
+Replace `export { z } from 'zod'` with a direct import in the consuming module. Local
+implementations can still use dependencies, for example `export const name = z.string()`.
+
+`kamaal-exports/no-mixed-reexports` reports the first statement that combines forwarding
+and local exports, in either order. Unexported helpers are allowed. A constructed default
+object is local. To keep a named export and a default namespace, split them like this.
+
+```ts
+// namespace.ts
+import { load } from './load';
+
+export default { load };
+```
+
+```ts
+// index.ts
+export { load } from './load';
+
+export { default } from './namespace';
+```
+
 ### oxfmt
 
 The package also ships a shared [oxfmt](https://oxc.rs) style config at the `./oxfmt` subpath. Unlike
