@@ -494,6 +494,37 @@ describe.skipIf(process.env.SWIFT_LINT_TEST !== '1')('packed Swift lint CLI', ()
   const clean = 'struct Example {\n    let value = 1\n\n    func read() {}\n}\n';
   const invalid = 'struct Example {\n    let value = 1\n    func read() {}\n}\n';
 
+  test('checks views alongside body declarations in source order', async () => {
+    const directory = await consumerDirectory();
+    const file = path.join(directory, 'Views.swift');
+    const header = 'struct Header: View { var body: some View { Text("Hi") } }';
+    await fs.writeFile(file, header + '\nprivate struct Footer: SwiftUI.View {}');
+    const passing = lint(directory, []);
+    expect(passing.status).toBe(0);
+    expect(passing.stdout).toBe('');
+
+    const source = [
+      header,
+      'struct Footer: SwiftUI.View {',
+      '    var body: some View {',
+      '        let label = AnyView(Text("Hi"))',
+      '        label',
+      '    }',
+      '}',
+    ].join('\n');
+
+    await fs.writeFile(file, source);
+    const failing = lint(directory, []);
+    expect(failing.status).toBe(1);
+    expect(failing.stdout.trim().split('\n')).toEqual([
+      file + ':2:8: error: Move this view into its own file. [one_view_per_file]',
+      file +
+        ":4:9: error: Move derived values into private computed properties on the enclosing view and keep the view markup in body. Inline simple expressions that depend on a builder closure's parameters. [view_body_declarations]",
+      file + ':4:21: error: Use generics, some View, or @ViewBuilder instead of AnyView. [no_any_view]',
+    ]);
+    expect(await fs.readFile(file, 'utf8')).toBe(source);
+  }, 960_000);
+
   test('checks the current directory, ignores dependency and hidden sources, and leaves files unchanged', async () => {
     const directory = await consumerDirectory();
     const file = path.join(directory, 'Example.swift');

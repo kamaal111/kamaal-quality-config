@@ -365,7 +365,7 @@ Without paths, the command checks the current directory recursively. Explicit fi
 paths are relative to your working directory. Recursive scanning skips hidden paths (including
 `.build`), `node_modules`, symlinks, and non-Swift files. Use `--` before paths starting with a dash.
 
-All ten checks run whenever you invoke `kqc swift-lint`:
+All twelve checks run whenever you invoke `kqc swift-lint`:
 
 - `no_default_arguments`: remove defaults from functions, methods, initializers, subscripts and enum
   associated values. When migrating from `func load(limit: Int = 10)`, use `func load(limit: Int)`
@@ -377,6 +377,13 @@ All ten checks run whenever you invoke `kqc swift-lint`:
   on one line as `[1, 2]`. Brackets may share lines with elements.
 - `member_spacing`: separate methods and initializers from adjacent members with a blank line.
 - `multiline_chain_spacing`: put each chained call on its own line in multiline expressions.
+- `one_view_per_file`: keep one top-level struct, class or enum explicitly conforming to
+  `View` or `SwiftUI.View` per file. Move additional views into separate files. Helpers
+  that only belong to this file can stay if declared `private` or `fileprivate`.
+  Nested types and extensions do not count.
+- `no_any_view`: replace `AnyView(Text("Hi"))` with `Text("Hi")` and return `some View`.
+  Use `@ViewBuilder` for conditional content or a generic `Content: View` for stored
+  content instead of an `AnyView` property. Qualified and escaped references also count.
 - `view_body_declarations`: move local `let` and `var` declarations out of SwiftUI
   `var body: some View`, including nested builder closures. Put derived values in private computed
   properties on the enclosing view and keep the view markup in `body`. Inline simple expressions
