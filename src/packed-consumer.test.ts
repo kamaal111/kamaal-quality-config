@@ -16,32 +16,31 @@ afterAll(async () => {
   await fs.rm(workspace, { recursive: true, force: true });
 });
 
-beforeAll(async () => {
-  const tarball = path.join(workspace, 'quality-config.tgz');
+const tarball = path.join(workspace, 'quality-config.tgz');
 
+async function installConsumer(cwd: string, tooling: Record<string, string | undefined>) {
+  await fs.writeFile(
+    path.join(cwd, 'package.json'),
+    JSON.stringify({
+      private: true,
+      type: 'module',
+      dependencies: { [packageJSON.name]: `file:${tarball}`, ...tooling },
+    }),
+  );
+
+  childProcess.execFileSync('pnpm', ['install', '--ignore-scripts'], { cwd, timeout: 60_000 });
+}
+
+beforeAll(async () => {
   childProcess.execFileSync('pnpm', ['pack', '--out', tarball], {
     cwd: repositoryRoot,
     encoding: 'utf8',
     timeout: 60_000,
   });
 
-  await fs.writeFile(
-    path.join(workspace, 'package.json'),
-    JSON.stringify({
-      private: true,
-      type: 'module',
-      dependencies: {
-        [packageJSON.name]: `file:${tarball}`,
-        oxlint: packageJSON.devDependencies.oxlint,
-        'oxlint-tsgolint': packageJSON.devDependencies['oxlint-tsgolint'],
-      },
-    }),
-  );
-
-  childProcess.execFileSync('pnpm', ['install', '--ignore-scripts'], {
-    cwd: workspace,
-    encoding: 'utf8',
-    timeout: 60_000,
+  await installConsumer(workspace, {
+    oxlint: packageJSON.devDependencies.oxlint,
+    'oxlint-tsgolint': packageJSON.devDependencies['oxlint-tsgolint'],
   });
 
   await fs.writeFile(
@@ -64,6 +63,12 @@ test('packed exports and generated configuration load in the consumer runtime', 
       '--input-type=module',
       '--eval',
       `import fs from 'node:fs/promises';
+       import css, { createStylelintConfig } from "@kamaal111/kamaal-quality-config/stylelint";
+       import { stylelint } from "@kamaal111/kamaal-quality-config";
+       import assert from "node:assert/strict";
+       assert.equal(quality.stylelint, stylelint);
+       assert.equal(css, stylelint);
+       assert.throws(() => createStylelintConfig({ astro: true }), /Install postcss-html/);
        import quality, { oxfmt, oxlint, swiftFormat } from '@kamaal111/kamaal-quality-config';
        import oxfmtConfig from '@kamaal111/kamaal-quality-config/oxfmt';
        import oxlintConfig from '@kamaal111/kamaal-quality-config/oxlint';
@@ -631,3 +636,62 @@ display(result)`,
     expect(result.stdout).toBe('');
   }, 60_000);
 });
+
+test.each([false, true])(
+  'lints packed styles with astro=%s',
+  async astro => {
+    const cwd = path.join(workspace, astro ? 'astro' : 'css');
+    await fs.mkdir(path.join(cwd, 'src/styles'), { recursive: true });
+
+    await installConsumer(cwd, {
+      stylelint: packageJSON.devDependencies.stylelint,
+      'postcss-html': astro ? packageJSON.devDependencies['postcss-html'] : undefined,
+    });
+
+    const script = `
+      import stylelint from 'stylelint';
+      import assert from 'node:assert/strict';
+      import config, { createStylelintConfig } from '@kamaal111/kamaal-quality-config/stylelint';
+      const tokens = 'src/styles/tokens.css';
+      const custom = createStylelintConfig({ tokenFiles: [tokens], astro: ${astro} });
+      async function check(code, expected, codeFilename = 'card.css', settings = config) {
+        const { results } = await stylelint.lint({ code, codeFilename, config: settings });
+        assert.deepEqual(results[0].warnings.map(w => w.rule).sort(), expected.sort(), code);
+      }
+      const dimension = 'declaration-property-value-disallowed-list';
+      await check('.card { padding: 16px; gap: 1rem; color: #fff; font-size: 14px; }', [
+        dimension,
+        dimension,
+        'color-no-hex',
+        dimension,
+      ]);
+      await check(
+        '.card { color: red; background: oklch(70% 0.1 40); margin-inline: 5%; display: none !important; padding: 0 16px; }',
+        ['color-named', 'function-disallowed-list', dimension, 'declaration-no-important', dimension],
+      );
+      await check('.card { padding: var(--space-md); color: var(--foreground); margin: 0; width: 16px; }', []);
+      const definition = ':root { --foreground: #fff; }';
+      await check(definition, [], tokens, custom);
+      await check(definition, ['color-no-hex'], 'other.css', custom);
+      await check(
+        ':root { padding: 16px; font-size: 14px; display: none !important; color: red; background: rgb(0 0 0); }',
+        [dimension, dimension, 'declaration-no-important'],
+        tokens,
+        custom,
+      );
+      if (${astro}) {
+        const component = '<div class="card">Hello</div><style>.card { color: #fff; }</style>';
+        await check(component, ['color-no-hex'], 'Card.astro', custom);
+        await check(component.replace('#fff', 'var(--foreground)'), [], 'Card.astro', custom);
+      }
+    `;
+
+    const result = childProcess.spawnSync(consumerNode, ['--input-type=module', '--eval', script], {
+      cwd,
+      encoding: 'utf8',
+    });
+
+    expect({ status: result.status, stderr: result.stderr }).toEqual({ status: 0, stderr: '' });
+  },
+  120_000,
+);

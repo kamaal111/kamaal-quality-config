@@ -71,6 +71,7 @@ More rule sources will be folded in over time.
 - [Usage](#usage)
   - [oxlint](#oxlint)
   - [oxfmt](#oxfmt)
+  - [Stylelint](#stylelint)
   - [Swift format](#swift-format)
   - [Swift lint](#swift-lint)
 - [Development](#development)
@@ -224,6 +225,35 @@ import { format } from 'oxfmt';
 const { default: options } = await import(pathToFileURL(path.join(repoRoot, 'oxfmt.config.ts')).href);
 const result = await format(filepath, sourceText, options);
 ```
+
+### Stylelint
+
+Install with `pnpm add -D @kamaal111/kamaal-quality-config stylelint@18`. Other tools can use
+the package without installing Stylelint. For CSS, create `stylelint.config.mjs` with
+
+```js
+export { default } from '@kamaal111/kamaal-quality-config/stylelint';
+```
+
+Run `pnpm exec stylelint "src/**/*.css"`. The default rejects hex colors, named colors,
+color functions and `!important`. Use tokens such as `padding: var(--space-md)` instead of
+literal px, rem, em, vw, vh or percentage values in font sizes, gaps, margins and padding.
+Unitless zero and unrelated declarations such as `width: 16px` are allowed.
+
+For Astro, install `pnpm add -D postcss-html@2` and use the factory in the same config file.
+
+```js
+import { createStylelintConfig } from '@kamaal111/kamaal-quality-config/stylelint';
+
+export default createStylelintConfig({
+  tokenFiles: ['src/styles/tokens.css'],
+  astro: true,
+});
+```
+
+Run `pnpm exec stylelint "src/**/*.{css,astro}"`. Both options are independent and disabled
+by default. Files matching the token globs can define colors such as `--foreground: #fff`.
+All spacing, font size and `!important` checks still apply there.
 
 ### Swift format
 
